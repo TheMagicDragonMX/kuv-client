@@ -23,11 +23,6 @@ export const FACE_OFFSET = 1.45;
 export const FACE_SIZE = FACE_OFFSET * 2;
 
 /**
- * Thickness of the gray frame block behind each panel; it extends inward from the face plane.
- */
-export const FRAME_DEPTH = 0.2;
-
-/**
  * Thickness of the dark panel slab that backs the LEDs.
  */
 export const PANEL_DEPTH = 0.04;

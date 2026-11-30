@@ -1,8 +1,8 @@
 /**
  * LAYER: 3D view (the cube itself).
  *
- * Builds the three.js model of the cube: five faces, each made of a frame, a dark panel and a
- * 64x64 grid of LEDs, and keeps the LED colors in sync with a CubeState.
+ * Builds the three.js model of the cube: five faces, each made of a dark panel and a 64x64
+ * grid of LEDs, and keeps the LED colors in sync with a CubeState.
  *
  *   CubeState --copied by--> CubeModel --is part of--> the scene
  *
@@ -23,7 +23,7 @@
 
 import * as THREE from 'three';
 import { CubeState, FACE_RESOLUTION, Face } from '../state/cube-state';
-import { EDGE_PADDING, FACE_OFFSET, FACE_SIZE, FRAME_DEPTH, LED_DEPTH, PANEL_DEPTH } from './view-settings';
+import { EDGE_PADDING, FACE_OFFSET, FACE_SIZE, LED_DEPTH, PANEL_DEPTH } from './view-settings';
 
 /**
  * One side of a cell on a face, part of the outline of a rectangle.
@@ -346,19 +346,13 @@ export class CubeModel {
 	}
 
 	/**
-	 * Creates the five faces (front, right, left, back, top), each with frame, panel and LED grid.
+	 * Creates the five faces (front, right, left, back, top), each with a panel and an LED grid.
 	 */
 	private addFaces (): void {
-		const frameMaterial = new THREE.MeshStandardMaterial({
-			color: 0x4c4f56,
-			metalness: 0.22,
-			roughness: 0.72,
-		});
-
 		/**
-		 * Layout along each face's local Z (outward normal), relative to the face plane: frame:
-		 * [-FRAME_DEPTH, 0] -> outer surface flush with the cube shell panel: [0, PANEL_DEPTH]
-		 * LEDs: just above the panel surface
+		 * Layout along each face's local Z (outward normal), relative to the face plane: the
+		 * panel fills [-PANEL_DEPTH, 0] (pushed out a hair so its front is just past the plane),
+		 * and the LEDs stand on its front surface
 		 */
 		const ledSpan = FACE_SIZE - EDGE_PADDING * 2;
 		const ledSize = (ledSpan / FACE_RESOLUTION) * 0.7;
@@ -374,13 +368,6 @@ export class CubeModel {
 			const faceGroup = new THREE.Group();
 			faceGroup.position.copy(placement.position);
 			faceGroup.rotation.copy(placement.rotation);
-
-			const frame = new THREE.Mesh(
-				new THREE.BoxGeometry(FACE_SIZE, FACE_SIZE, FRAME_DEPTH),
-				frameMaterial,
-			);
-			frame.position.z = -FRAME_DEPTH / 2;
-			faceGroup.add(frame);
 
 			const panel = new THREE.Mesh(
 				new THREE.BoxGeometry(FACE_SIZE, FACE_SIZE, PANEL_DEPTH),
