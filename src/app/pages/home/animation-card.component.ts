@@ -84,9 +84,10 @@ const ARROW_ROOM = 48;
  *
  * It grows to the right; only when the row has no room on that side does it grow to the left. It
  * also opens when one of its buttons gets the keyboard focus, so they can be reached without a
- * mouse. On a touch screen it does not open: there is no pointer to hover. The video of the
- * expanded card only plays while it is open, and starts at the same moment as the one of the card,
- * so the animation goes on from where it was instead of starting over.
+ * mouse. On a touch screen it does not open: there is no pointer to hover. Only one of its two
+ * videos plays at a time, and only while it can be seen: the card's while it is closed, the
+ * expanded card's while it is open. Each starts at the frame the other stopped at, so the animation
+ * goes on from where it was instead of starting over.
  */
 @Component({
 	selector: 'app-animation-card',
@@ -105,8 +106,8 @@ const ARROW_ROOM = 48;
 		<article class="pixel-frame flex h-full cursor-pointer flex-col gap-3 bg-slate-900/80 p-3 transition-transform duration-150 ease-[steps(2)] [--frame-color:var(--login-card-line)] [--frame-size:3px] motion-reduce:transition-none hover:-translate-y-1 hover:[--frame-color:var(--accent)] hover:[--frame-extra:0_10px_20px_-6px_var(--login-drop)] focus-within:[--frame-color:var(--accent)]" (click)="viewed.emit()">
 			<div class="pixel-frame bg-led-panel p-4 [--frame-color:rgba(159,176,196,0.16)]" aria-hidden="true">
 				@if (animation().video; as source) {
-					<!-- The animation itself, playing in a loop while the card is on screen. It only starts loading the first time the card is seen. It is the dark recording, over the same dark color as the panel, so they blend into one. -->
-					<video #preview [appPlayWhenVisible]="source" class="block aspect-square w-full object-cover" loop muted playsinline></video>
+					<!-- The animation itself, playing in a loop while the card is on screen. It only starts loading the first time the card is seen, and stops while the expanded card covers it. It is the dark recording, over the same dark color as the panel, so they blend into one. -->
+					<video #preview [appPlayWhenVisible]="source" [active]="!isOpen()" class="block aspect-square w-full object-cover" loop muted playsinline></video>
 				} @else {
 					<div class="grid grid-cols-8 gap-1.25">
 						@for (dot of dots(); track $index) {
@@ -152,8 +153,8 @@ const ARROW_ROOM = 48;
 				(click)="viewed.emit()"
 			>
 				@if (animation().video; as source) {
-					<!-- Muted as a property, not only as an attribute: browsers only let a video play by itself when it is muted. -->
-					<video #video class="size-full object-cover" [src]="source" [muted]="true" loop playsinline preload="none" aria-hidden="true"></video>
+					<!-- It only loads, and only plays, while the card is open (and on screen, with the page visible). -->
+					<video #video [appPlayWhenVisible]="source" [active]="isOpen()" class="size-full object-cover" loop muted playsinline aria-hidden="true" (loadedmetadata)="takeFrame()"></video>
 				} @else {
 					<!-- No video yet: the LEDs of the picture, large, with a wave of light running over them. The wave only exists while the card is open, and not for users who asked for less motion. -->
 					<div class="grid size-full place-items-center" aria-hidden="true">
@@ -288,6 +289,11 @@ export class AnimationCardComponent {
 	protected readonly actionOff = ACTION_OFF;
 
 	/**
+	 * True while the card is open: the expanded card's video plays and the card's own one waits.
+	 */
+	protected readonly isOpen = signal(false);
+
+	/**
 	 * True when the expanded card grows to the left, because there is no room on the right.
 	 */
 	protected readonly toLeft = signal(false);
@@ -329,28 +335,34 @@ export class AnimationCardComponent {
 
 	/**
 	 * The card is about to open (the pointer came in, or a button of it got the focus): decides
-	 * which way it grows and starts the video at the moment the card's own video is at. It is
-	 * matched again once it really plays, since it only starts loading now and would be behind by
-	 * the time it took.
+	 * which way it grows, and hands the animation over to the video of the expanded card, at the
+	 * frame the card's video is at.
 	 */
 	protected open (): void {
 		this.placePanel();
 
-		const video = this.video()?.nativeElement;
-
-		if (!video?.paused)
+		if (this.isOpen())
 			return;
 
-		this.syncVideo();
-		video.play()?.then(() => this.syncVideo()).catch(() => undefined);
+		this.takeFrame();
+		this.isOpen.set(true);
 	}
 
 	/**
-	 * The card closed: stops the video. It is matched to the card's video again next time it
-	 * opens.
+	 * The card closed: hands the animation back to the card's video, at the frame the expanded
+	 * card's video got to.
 	 */
 	protected close (): void {
-		this.video()?.nativeElement.pause();
+		if (!this.isOpen())
+			return;
+
+		const video = this.video()?.nativeElement;
+		const preview = this.preview()?.nativeElement;
+
+		if (video && preview && video.readyState > 0)
+			preview.currentTime = video.currentTime;
+
+		this.isOpen.set(false);
 	}
 
 	/**
@@ -362,9 +374,11 @@ export class AnimationCardComponent {
 	}
 
 	/**
-	 * Moves the video of the expanded card to the moment the video of the card is at.
+	 * Moves the video of the expanded card to the frame the card's video stopped at, while the card
+	 * is opening or open. It is called again when that video has loaded, since a video that has not
+	 * loaded yet cannot be moved.
 	 */
-	private syncVideo (): void {
+	protected takeFrame (): void {
 		const video = this.video()?.nativeElement;
 		const preview = this.preview()?.nativeElement;
 

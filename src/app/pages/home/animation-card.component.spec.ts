@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { AnimationCardComponent } from './animation-card.component';
 import { CommunityAnimation } from './home-data';
 
@@ -188,55 +189,69 @@ describe('AnimationCardComponent', () => {
 			expect(leds[0].classList.contains('animate-led-wave')).toBe(false);
 		});
 
-		it('plays the video of the animation only while the card is open', () => {
+		/**
+		 * A card for an animation with a video, once it has rendered, with its two videos and a
+		 * record of which of them are playing.
+		 */
+		async function createVideoCard () {
 			const { fixture, element } = createCard();
 			fixture.componentRef.setInput('animation', { ...ANIMATION, video: 'corazon.webm' });
 			fixture.detectChanges();
+			await fixture.whenStable();
 
+			const preview = element.querySelector('article video') as HTMLVideoElement;
 			const video = buttonOf(element, 'Visualizar').querySelector('video') as HTMLVideoElement;
-			let playing = false;
-			Object.defineProperty(video, 'paused', { get: () => !playing });
-			video.play = () => {
-				playing = true;
+			const playing = new Set<HTMLVideoElement>([ preview ]);
 
-				return Promise.resolve();
-			};
-			video.pause = () => {
-				playing = false;
-			};
+			for (const each of [ preview, video ]) {
+				vi.spyOn(each, 'play').mockImplementation(() => {
+					playing.add(each);
 
-			expect(video.getAttribute('src')).toBe('corazon.webm');
+					return Promise.resolve();
+				});
+				vi.spyOn(each, 'pause').mockImplementation(() => {
+					playing.delete(each);
+				});
+			}
+
+			return { fixture, element, preview, video, playing };
+		}
+
+		it('plays one of its two videos at a time: the card\'s while it is closed, the expanded card\'s while it is open', async () => {
+			const { fixture, element, preview, video, playing } = await createVideoCard();
+
+			expect(preview.getAttribute('src')).toBe('corazon.webm');
+			expect(video.hasAttribute('src')).toBe(false);
 			expect(video.muted).toBe(true);
 			expect(video.loop).toBe(true);
 			expect(buttonOf(element, 'Visualizar').querySelectorAll('.rounded-full')).toHaveLength(0);
 
 			element.dispatchEvent(new PointerEvent('pointerenter'));
-			expect(playing).toBe(true);
+			await fixture.whenStable();
+			expect(video.getAttribute('src')).toBe('corazon.webm');
+			expect([ ...playing ]).toEqual([ video ]);
 
 			element.dispatchEvent(new PointerEvent('pointerleave'));
-			expect(playing).toBe(false);
+			await fixture.whenStable();
+			expect([ ...playing ]).toEqual([ preview ]);
 		});
 
-		it('starts the video of the expanded card where the video of the card is, and matches it again once it plays', async () => {
-			const { fixture, element } = createCard();
-			fixture.componentRef.setInput('animation', { ...ANIMATION, video: 'corazon.webm' });
-			fixture.detectChanges();
-
-			const preview = element.querySelector('article video') as HTMLVideoElement;
-			const video = buttonOf(element, 'Visualizar').querySelector('video') as HTMLVideoElement;
-			let started: () => void = () => undefined;
-			video.play = () => new Promise<void>((resolve) => {
-				started = resolve;
-			});
+		it('hands the frame over: the expanded card goes on from where the card was, and the card from where the expanded card got to', async () => {
+			const { fixture, element, preview, video } = await createVideoCard();
+			Object.defineProperty(video, 'readyState', { get: () => 1 });
 
 			preview.currentTime = 2;
 			element.dispatchEvent(new PointerEvent('pointerenter'));
+			await fixture.whenStable();
 			expect(video.currentTime).toBe(2);
 
-			preview.currentTime = 2.5;
-			started();
-			await Promise.resolve();
-			expect(video.currentTime).toBe(2.5);
+			video.currentTime = 0;
+			video.dispatchEvent(new Event('loadedmetadata'));
+			expect(video.currentTime).toBe(2);
+
+			video.currentTime = 5;
+			element.dispatchEvent(new PointerEvent('pointerleave'));
+			expect(preview.currentTime).toBe(5);
 		});
 
 		it('shows the name, the author, the day and the category on the left, in white over the gradient', () => {
