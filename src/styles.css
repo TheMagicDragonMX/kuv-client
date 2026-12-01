@@ -30,6 +30,57 @@
 	}
 }
 
+/* The pixel loader of a video. `pixel-beat` takes a pixel round a square in four beats, like a
+   metronome counting a 4/4 bar: on each beat it moves one side clockwise, eased, then rests on the
+   corner until the next one (it moves for 70% of the beat). A step of 100% is one side, the size of
+   the pixel, so the two pixels on opposite corners stay close without touching. It grows on beats one and two and shrinks on three and four, a little:
+   from 65% of its size to all of it. `pixel-glimmer` makes a pixel in the back breathe faintly. */
+@theme {
+	--animate-pixel-beat: pixel-beat 2.8s infinite;
+	--animate-pixel-glimmer: pixel-glimmer 3.6s ease-in-out infinite;
+
+	@keyframes pixel-beat {
+		0%, 17.5%, 25%, 42.5%, 50%, 67.5%, 75%, 92.5%, 100% {
+			animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+		}
+
+		0%, 100% {
+			translate: 0 0;
+			scale: 0.65;
+		}
+
+		17.5%, 25% {
+			translate: 100% 0;
+			scale: 0.825;
+		}
+
+		42.5%, 50% {
+			translate: 100% 100%;
+			scale: 1;
+		}
+
+		67.5%, 75% {
+			translate: 0 100%;
+			scale: 0.825;
+		}
+
+		92.5% {
+			translate: 0 0;
+			scale: 0.65;
+		}
+	}
+
+	@keyframes pixel-glimmer {
+		0%, 100% {
+			opacity: 0.08;
+		}
+
+		50% {
+			opacity: 0.22;
+		}
+	}
+}
+
 /* A message of the snackbar slides in from the corner in four jumps, like a sprite, not smoothly. */
 @theme {
 	--animate-snack-in: snack-in 0.3s steps(4) both;

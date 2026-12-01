@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { AvatarComponent } from '../../components/avatar/avatar.component';
+import { PixelLoaderComponent } from '../../components/pixel-loader/pixel-loader.component';
 import { PlayWhenVisibleDirective } from '../../components/play-when-visible.directive';
 import { ART_SIDE, CommunityAnimation, Dot, LedColor, artOf, formatDate, formatLikes } from './home-data';
 
@@ -71,8 +72,8 @@ const ARROW_ROOM = 48;
 /**
  * A card of the home page: the animation itself playing in a loop (its video, only while the card
  * is on screen; without one, a drawing made of LEDs), its name, its author (with their small
- * picture) and a button to like it. The video, the LEDs and the picture of the author are
- * decoration; the card is described by its text. Pressing the card anywhere but on its like button
+ * picture) and a button to like it. While the video loads, pixels move around in its place. The
+ * video, the LEDs and the picture of the author are decoration; the card is described by its text. Pressing the card anywhere but on its like button
  * opens the animation.
  *
  * With the pointer over it for a moment, it expands into a wider rectangle over the cards next to
@@ -93,7 +94,7 @@ const ARROW_ROOM = 48;
 	selector: 'app-animation-card',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [ NgTemplateOutlet, AvatarComponent, PlayWhenVisibleDirective ],
+	imports: [ NgTemplateOutlet, AvatarComponent, PixelLoaderComponent, PlayWhenVisibleDirective ],
 	host: {
 		class: 'group/card relative block',
 		'(pointerenter)': 'open()',
@@ -105,16 +106,26 @@ const ARROW_ROOM = 48;
 		<!-- Pressing anywhere on the card opens the animation, before it has even expanded. It is not a button itself, since it holds the like button; the keyboard and screen readers reach the same action through the "Visualizar" button of the expanded card. -->
 		<article class="pixel-frame flex h-full cursor-pointer flex-col gap-3 bg-slate-900/80 p-3 transition-transform duration-150 ease-[steps(2)] [--frame-color:var(--login-card-line)] [--frame-size:3px] motion-reduce:transition-none hover:-translate-y-1 hover:[--frame-color:var(--accent)] hover:[--frame-extra:0_10px_20px_-6px_var(--login-drop)] focus-within:[--frame-color:var(--accent)]" (click)="viewed.emit()">
 			<div class="pixel-frame bg-led-panel p-4 [--frame-color:rgba(159,176,196,0.16)]" aria-hidden="true">
-				@if (animation().video; as source) {
-					<!-- The animation itself, playing in a loop while the card is on screen. It only starts loading the first time the card is seen, and stops while the expanded card covers it. It is the dark recording, over the same dark color as the panel, so they blend into one. -->
-					<video #preview [appPlayWhenVisible]="source" [active]="!isOpen()" class="block aspect-square w-full object-cover" loop muted playsinline></video>
-				} @else {
-					<div class="grid grid-cols-8 gap-1.25">
-						@for (dot of dots(); track $index) {
-							<div class="aspect-square rounded-full" [class]="classOf(dot)"></div>
-						}
-					</div>
-				}
+				<div class="relative">
+					@if (previewSource(); as source) {
+						<!-- The animation itself, playing in a loop while the card is on screen. It only starts loading the first time the card is seen, and stops while the expanded card covers it. It is the dark recording, over the same dark color as the panel, so they blend into one. If it cannot be loaded, the card shows the drawing instead. -->
+						<video #preview [appPlayWhenVisible]="source" [active]="!isOpen()" class="block aspect-square w-full object-cover" loop muted playsinline (loadeddata)="videoReady.set(true)" (error)="videoFailed.set(true)"></video>
+					} @else {
+						<div class="grid grid-cols-8 gap-1.25">
+							@for (dot of dots(); track $index) {
+								<div class="aspect-square rounded-full" [class]="classOf(dot)"></div>
+							}
+						</div>
+					}
+
+					<!-- Pixels moving around over the video until its first frame is ready; then they fade out, and stop moving once hidden. -->
+					@if (previewSource()) {
+						<app-pixel-loader
+							class="absolute inset-0 bg-led-panel transition-[opacity,visibility] duration-300 ease-out motion-reduce:transition-none"
+							[class]="showLoader() ? 'visible opacity-100' : 'invisible opacity-0 [&_*]:[animation-play-state:paused]'"
+						/>
+					}
+				</div>
 			</div>
 			<div class="flex flex-col gap-1 px-1 pb-1">
 				<h3 class="truncate text-base font-extrabold" [title]="animation().title">{{ animation().title }}</h3>
@@ -287,6 +298,28 @@ export class AnimationCardComponent {
 	 * The look of an action button that is off.
 	 */
 	protected readonly actionOff = ACTION_OFF;
+
+	/**
+	 * True once the card's video has its first frame, so the loader can go. It starts over when the
+	 * animation gets another video.
+	 */
+	protected readonly videoReady = linkedSignal({ source: () => this.animation().video, computation: () => false });
+
+	/**
+	 * True when the card's video could not be loaded, so the card shows the drawing instead. It
+	 * starts over when the animation gets another video.
+	 */
+	protected readonly videoFailed = linkedSignal({ source: () => this.animation().video, computation: () => false });
+
+	/**
+	 * The address of the video the card plays, or null to show the drawing.
+	 */
+	protected readonly previewSource = computed(() => this.videoFailed() ? null : this.animation().video ?? null);
+
+	/**
+	 * True while the loader is shown: until the video has its first frame.
+	 */
+	protected readonly showLoader = computed(() => null !== this.previewSource() && !this.videoReady());
 
 	/**
 	 * True while the card is open: the expanded card's video plays and the card's own one waits.

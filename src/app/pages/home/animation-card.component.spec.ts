@@ -33,8 +33,8 @@ describe('AnimationCardComponent', () => {
 		const { element } = createCard();
 		const picture = element.querySelector('[aria-hidden="true"]') as HTMLElement;
 
-		expect(picture.querySelectorAll('.rounded-full')).toHaveLength(64);
-		expect(picture.querySelectorAll('.bg-led-pink').length).toBeGreaterThan(0);
+		expect(picture.querySelectorAll('.grid-cols-8 .rounded-full')).toHaveLength(64);
+		expect(picture.querySelectorAll('.grid-cols-8 .bg-led-pink').length).toBeGreaterThan(0);
 	});
 
 	it('plays the video of the animation in a loop, muted, instead of the drawing when there is one', () => {
@@ -48,7 +48,47 @@ describe('AnimationCardComponent', () => {
 		expect(video.getAttribute('src')).toBe('corazon.webm');
 		expect(video.loop).toBe(true);
 		expect(video.muted).toBe(true);
-		expect(picture.querySelectorAll('.rounded-full')).toHaveLength(0);
+		expect(picture.querySelectorAll('.grid-cols-8')).toHaveLength(0);
+	});
+
+	/**
+	 * A card for an animation with a video, with its picture, video and loader.
+	 */
+	function createLoadingCard () {
+		const fixture = TestBed.createComponent(AnimationCardComponent);
+		fixture.componentRef.setInput('animation', { ...ANIMATION, video: 'corazon.webm' });
+		fixture.detectChanges();
+		const element = fixture.nativeElement as HTMLElement;
+		const picture = element.querySelector('article [aria-hidden="true"]') as HTMLElement;
+
+		return { fixture, picture, video: picture.querySelector('video') as HTMLVideoElement, loader: () => picture.querySelector('app-pixel-loader') as HTMLElement };
+	}
+
+	it('moves pixels around over the video while it loads', () => {
+		const { loader } = createLoadingCard();
+
+		expect(loader().classList.contains('opacity-100')).toBe(true);
+		expect(loader().querySelectorAll('.animate-pixel-beat').length).toBeGreaterThan(0);
+	});
+
+	it('fades the pixels out, and stops them, once the video has its first frame', () => {
+		const { fixture, video, loader } = createLoadingCard();
+
+		video.dispatchEvent(new Event('loadeddata'));
+		fixture.detectChanges();
+
+		expect(loader().classList.contains('opacity-0')).toBe(true);
+		expect(loader().classList.contains('invisible')).toBe(true);
+	});
+
+	it('shows the drawing instead when the video cannot be loaded', () => {
+		const { fixture, picture, video } = createLoadingCard();
+
+		video.dispatchEvent(new Event('error'));
+		fixture.detectChanges();
+
+		expect(picture.querySelector('video')).toBeNull();
+		expect(picture.querySelectorAll('.grid-cols-8 .rounded-full')).toHaveLength(64);
 	});
 
 	it('opens the animation when the card is pressed, but not when its like button is', () => {
