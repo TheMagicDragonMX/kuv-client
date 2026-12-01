@@ -197,10 +197,10 @@ describe('AnimationCardComponent', () => {
 			expect(heart.querySelector('path')?.getAttribute('d')).toContain('M0 2h7v1H0z');
 		}
 
-		expect(notLiked.classList.contains('text-slate-400')).toBe(true);
+		expect(notLiked.classList.contains('text-slate-300')).toBe(true);
 		expect(notLiked.classList.contains('text-like')).toBe(false);
 		expect(liked.classList.contains('text-like')).toBe(true);
-		expect(liked.classList.contains('text-slate-400')).toBe(false);
+		expect(liked.classList.contains('text-slate-300')).toBe(false);
 	});
 
 	describe('expanded', () => {

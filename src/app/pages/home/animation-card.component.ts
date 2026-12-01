@@ -77,8 +77,8 @@ export const ARROW_ROOM = 48;
 
 /**
  * A card of the home page: the animation itself playing in a loop (its video, only while the card
- * is on screen; without one, a drawing made of LEDs), its name, its author (with their small
- * picture) and a button to like it. While the video loads, pixels move around in its place. The
+ * is on screen; without one, a drawing made of LEDs), filling the card, and over its bottom, on a
+ * shadow, its name, its author (with their small picture) and a button to like it. While the video loads, pixels move around in its place. The
  * video, the LEDs and the picture of the author are decoration; the card is described by its text. Pressing the card anywhere but on its like button
  * opens the animation.
  *
@@ -112,32 +112,33 @@ export const ARROW_ROOM = 48;
 		'(focusout)': 'leave($event)',
 	},
 	template: `
-		<article class="pixel-frame relative flex h-full flex-col gap-3 bg-slate-900/80 p-3 transition-transform duration-150 ease-[steps(2)] [--frame-color:var(--login-card-line)] [--frame-size:3px] motion-reduce:transition-none hover:-translate-y-1 hover:[--frame-color:var(--accent)] hover:[--frame-extra:0_10px_20px_-6px_var(--login-drop)] focus-within:[--frame-color:var(--accent)]">
-			<div class="pixel-frame bg-led-panel p-4 [--frame-color:rgba(159,176,196,0.16)]" aria-hidden="true">
-				<div class="relative">
-					@if (previewSource(); as source) {
-						<!-- The animation itself, playing in a loop while the card is on screen. It only starts loading the first time the card is seen, and stops while the expanded card covers it. It is the dark recording, over the same dark color as the panel, so they blend into one. If it cannot be loaded, the card shows the drawing instead. -->
-						<video #preview [appPlayWhenVisible]="source" [active]="!isOpen()" class="block aspect-square w-full object-cover" loop muted playsinline (loadeddata)="videoReady.set(true)" (error)="videoFailed.set(true)"></video>
-					} @else {
-						<div class="grid grid-cols-8 gap-1.25">
-							@for (dot of dots(); track $index) {
-								<div class="aspect-square rounded-full" [class]="classOf(dot)"></div>
-							}
-						</div>
-					}
+		<article class="pixel-frame relative aspect-4/5 overflow-hidden bg-led-panel transition-transform duration-150 ease-[steps(2)] [--frame-color:var(--login-card-line)] [--frame-size:3px] motion-reduce:transition-none hover:-translate-y-1 hover:[--frame-color:var(--accent)] hover:[--frame-extra:0_10px_20px_-6px_var(--login-drop)] focus-within:[--frame-color:var(--accent)]">
+			<!-- The picture fills the width of the card, with no frame of its own: the card is the same dark color as the background of the recordings, so the video and the card are one surface. The card is taller than the picture (four by five), and the text sits in the room below it. -->
+			<div class="relative" aria-hidden="true">
+				@if (previewSource(); as source) {
+					<!-- The animation itself, playing in a loop while the card is on screen. It only starts loading the first time the card is seen, and stops while the expanded card covers it. If it cannot be loaded, the card shows the drawing instead. -->
+					<video #preview [appPlayWhenVisible]="source" [active]="!isOpen()" class="block aspect-square w-full object-cover" loop muted playsinline (loadeddata)="videoReady.set(true)" (error)="videoFailed.set(true)"></video>
+				} @else {
+					<div class="grid grid-cols-8 gap-1.25 p-4">
+						@for (dot of dots(); track $index) {
+							<div class="aspect-square rounded-full" [class]="classOf(dot)"></div>
+						}
+					</div>
+				}
 
-					<!-- Pixels moving around over the video until its first frame is ready; then they fade out, and stop moving once hidden. -->
-					@if (previewSource()) {
-						<app-pixel-loader
-							class="absolute inset-0 bg-led-panel transition-[opacity,visibility] duration-300 ease-out motion-reduce:transition-none"
-							[class]="showLoader() ? 'visible opacity-100' : 'invisible opacity-0 [&_*]:[animation-play-state:paused]'"
-						/>
-					}
-				</div>
+				<!-- Pixels moving around over the video until its first frame is ready; then they fade out, and stop moving once hidden. They stay above the text at the bottom. -->
+				@if (previewSource()) {
+					<app-pixel-loader
+						class="absolute inset-x-0 top-0 bottom-12 bg-led-panel transition-[opacity,visibility] duration-300 ease-out motion-reduce:transition-none"
+						[class]="showLoader() ? 'visible opacity-100' : 'invisible opacity-0 [&_*]:[animation-play-state:paused]'"
+					/>
+				}
 			</div>
-			<div class="flex flex-col gap-1 px-1 pb-1">
-				<h3 class="truncate text-base font-extrabold" [title]="animation().title">{{ animation().title }}</h3>
-				<div class="flex items-center justify-between gap-2 text-sm text-slate-400">
+
+			<!-- The name, the author and the likes over the bottom of the picture, on a shadow that darkens it so they can be read. The card is dark in both themes, so the text is light in both. -->
+			<div class="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-linear-to-t from-black/90 via-black/60 to-transparent px-4 pt-12 pb-3">
+				<h3 class="truncate text-base font-extrabold text-white" [title]="animation().title">{{ animation().title }}</h3>
+				<div class="flex items-center justify-between gap-2 text-sm text-slate-300">
 					<span class="flex min-w-0 items-center gap-1.5">
 						<app-avatar class="size-5 text-[0.7rem]" [name]="animation().author" [photo]="animation().authorPhoto ?? null" />
 						<span class="truncate">{{ animation().author }}</span>
@@ -146,8 +147,8 @@ export const ARROW_ROOM = 48;
 					<button
 						type="button"
 						tabindex="-1"
-						class="relative z-10 -my-2 -mr-2 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 px-3 font-bold transition duration-150 hover:bg-slate-400/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--login-focus) focus-visible:outline-dashed"
-						[class]="liked() ? 'text-like' : 'text-slate-400'"
+						class="relative z-10 -my-2 -mr-2 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 px-3 font-bold transition duration-150 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--login-focus) focus-visible:outline-dashed"
+						[class]="liked() ? 'text-like' : 'text-slate-300'"
 						[attr.aria-pressed]="liked()"
 						[attr.aria-label]="'Me gusta: ' + animation().title"
 						(click)="toggled.emit()"
