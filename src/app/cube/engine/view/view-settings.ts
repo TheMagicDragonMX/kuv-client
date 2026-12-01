@@ -18,6 +18,12 @@ export const BACKGROUND = '#090d12';
 export const FACE_OFFSET = 1.45;
 
 /**
+ * Height of the center of the cube over the center of the scene: it is lifted so it stands on its
+ * base, which is under it.
+ */
+export const CUBE_HEIGHT = 0.4;
+
+/**
  * Edge length of one face.
  */
 export const FACE_SIZE = FACE_OFFSET * 2;

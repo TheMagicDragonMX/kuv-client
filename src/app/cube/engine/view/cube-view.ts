@@ -4,7 +4,7 @@
  * Shows a CubeState as a 3D LED cube inside an HTML element. It puts together the parts of
  * this folder and owns the WebGL renderer and the render loop:
  *
- *   Stage (lights, pedestal) + CubeModel (the cube) --seen through--> CameraRig --> canvas
+ *   Stage (lights, base) + CubeModel (the cube) --seen through--> CameraRig --> canvas
  *
  * It only *reads* the state. Whoever owns the state decides what is on it; to show something
  * else, change the state and the view redraws by itself on the next frame.

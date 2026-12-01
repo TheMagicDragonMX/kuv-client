@@ -1,12 +1,33 @@
 /**
  * LAYER: 3D view (stage).
  *
- * Everything in the 3D scene that is not the cube: fog, lights and the pedestal the cube
+ * Everything in the 3D scene that is not the cube: fog, lights and the base the cube
  * stands on. Pure decoration; it holds no state and reacts to nothing.
  */
 
 import * as THREE from 'three';
-import { BACKGROUND } from './view-settings';
+import { BACKGROUND, CUBE_HEIGHT, FACE_OFFSET, LED_DEPTH } from './view-settings';
+
+/**
+ * Height of the bottom of the cube: where the base ends at the top.
+ */
+const CUBE_BOTTOM = CUBE_HEIGHT - FACE_OFFSET;
+
+/**
+ * Side of the cube from the outside, with the LEDs that stand out of its faces (the panels are
+ * inside the faces), which the base has to be a little wider than.
+ */
+const CUBE_OUTER_SIDE = (FACE_OFFSET + LED_DEPTH) * 2;
+
+/**
+ * Side of the base: just wider than the cube, so a narrow rim shows around it.
+ */
+const BASE_SIDE = CUBE_OUTER_SIDE + 0.1;
+
+/**
+ * Height of the base: a thin plate.
+ */
+const BASE_HEIGHT = 0.1;
 
 /**
  * The 3D scene around the cube: lights, fog and the base it stands on.
@@ -68,21 +89,15 @@ export class Stage {
 	}
 
 	/**
-	 * Adds the pedestal (wide plate plus narrower stem) the cube stands on.
+	 * Adds the base the cube stands on: a thin plate just a little wider than the cube, so a
+	 * narrow rim shows around its bottom.
 	 */
 	private addBase (): void {
 		const base = new THREE.Mesh(
-			new THREE.BoxGeometry(3.4, 0.7, 3.4),
-			new THREE.MeshStandardMaterial({ color: 0x2b2f35, metalness: 0.36, roughness: 0.7 }),
-		);
-		base.position.y = -1.38;
-		this.scene.add(base);
-
-		const centerStem = new THREE.Mesh(
-			new THREE.BoxGeometry(2.2, 0.72, 2.2),
+			new THREE.BoxGeometry(BASE_SIDE, BASE_HEIGHT, BASE_SIDE),
 			new THREE.MeshStandardMaterial({ color: 0x3d4249, metalness: 0.45, roughness: 0.55 }),
 		);
-		centerStem.position.y = -0.82;
-		this.scene.add(centerStem);
+		base.position.y = CUBE_BOTTOM - BASE_HEIGHT / 2;
+		this.scene.add(base);
 	}
 }

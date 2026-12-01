@@ -23,7 +23,7 @@
 
 import * as THREE from 'three';
 import { CubeState, FACE_RESOLUTION, Face } from '../state/cube-state';
-import { EDGE_PADDING, FACE_OFFSET, FACE_SIZE, LED_DEPTH, PANEL_DEPTH } from './view-settings';
+import { CUBE_HEIGHT, EDGE_PADDING, FACE_OFFSET, FACE_SIZE, LED_DEPTH, PANEL_DEPTH } from './view-settings';
 
 /**
  * One side of a cell on a face, part of the outline of a rectangle.
@@ -173,7 +173,7 @@ export class CubeModel {
 		 */
 		private readonly state: CubeState,
 	) {
-		this.group.position.y = 0.4;
+		this.group.position.y = CUBE_HEIGHT;
 		this.addFaces();
 	}
 
