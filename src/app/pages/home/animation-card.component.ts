@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { AvatarComponent } from '../../components/avatar/avatar.component';
+import { PlayWhenVisibleDirective } from '../../components/play-when-visible.directive';
 import { ART_SIDE, CommunityAnimation, Dot, LedColor, artOf, formatDate, formatLikes } from './home-data';
 
 /**
@@ -57,9 +58,9 @@ const ACTION_OFF = 'bg-black/45 text-white/85 [--frame-color:rgba(255,255,255,0.
 const WAVE_STEP_MS = 90;
 
 /**
- * Width of the expanded card, in rem. The same as its `w-[30rem]` class.
+ * Width of the expanded card, in rem. The same as its `w-[34rem]` class.
  */
-const PANEL_REM = 30;
+const PANEL_REM = 34;
 
 /**
  * Room, in pixels, left free at the side of the row for its arrow, so the expanded card does not
@@ -68,10 +69,10 @@ const PANEL_REM = 30;
 const ARROW_ROOM = 48;
 
 /**
- * A card of the home page: the picture of an animation (its thumbnail, a face of the cube, or
- * without one a drawing made of LEDs), its name, its author (with
- * their small picture) and a button to like it. The picture of the LEDs and the one of the author
- * are decoration; the card is described by its text.
+ * A card of the home page: the animation itself playing in a loop (its video, only while the card
+ * is on screen; without one, a drawing made of LEDs), its name, its author (with their small
+ * picture) and a button to like it. The video, the LEDs and the picture of the author are
+ * decoration; the card is described by its text.
  *
  * With the pointer over it for a moment, it expands into a wider rectangle over the cards next to
  * it, as tall as the card. Its background then turns, little by little, into the animation playing:
@@ -89,7 +90,7 @@ const ARROW_ROOM = 48;
 	selector: 'app-animation-card',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [ NgTemplateOutlet, AvatarComponent ],
+	imports: [ NgTemplateOutlet, AvatarComponent, PlayWhenVisibleDirective ],
 	host: {
 		class: 'group/card relative block',
 		'(pointerenter)': 'open()',
@@ -100,9 +101,9 @@ const ARROW_ROOM = 48;
 	template: `
 		<article class="pixel-frame flex h-full flex-col gap-3 bg-slate-900/80 p-3 transition-transform duration-150 ease-[steps(2)] [--frame-color:var(--login-card-line)] [--frame-size:3px] motion-reduce:transition-none hover:-translate-y-1 hover:[--frame-color:var(--accent)] hover:[--frame-extra:0_10px_20px_-6px_var(--login-drop)] focus-within:[--frame-color:var(--accent)]">
 			<div class="pixel-frame bg-led-panel p-4 [--frame-color:rgba(159,176,196,0.16)]" aria-hidden="true">
-				@if (thumbnail(); as source) {
-					<!-- One pixel per LED, scaled up without blurring them. -->
-					<img class="block aspect-square w-full [image-rendering:pixelated]" [src]="source" alt="" width="64" height="64" loading="lazy" (error)="thumbnailFailed.set(true)" />
+				@if (animation().video; as source) {
+					<!-- The animation itself, playing in a loop while the card is on screen. It is the dark recording, over the same dark color as the panel, so they blend into one. -->
+					<video appPlayWhenVisible class="block aspect-square w-full object-cover" [src]="source" loop muted playsinline></video>
 				} @else {
 					<div class="grid grid-cols-8 gap-1.25">
 						@for (dot of dots(); track $index) {
@@ -134,7 +135,7 @@ const ARROW_ROOM = 48;
 
 		<!-- The expanded card. It is hidden until the pointer rests on the card (or a button of it has the keyboard focus), and grows from the width of the card, as tall as it. It is dark in both themes: it is a screen showing the animation. -->
 		<div
-			class="pixel-frame invisible absolute top-0 z-20 h-full w-full overflow-hidden bg-[#05070a] opacity-0 [--frame-color:var(--accent)] [--frame-extra:0_12px_24px_-6px_var(--login-drop)] [--frame-size:3px] transition-[width,opacity,visibility,translate] duration-200 ease-out motion-reduce:transition-none group-hover/card:visible group-hover/card:w-[30rem] group-hover/card:-translate-y-1 group-hover/card:opacity-100 group-hover/card:delay-300 group-has-[:focus-visible]/card:visible group-has-[:focus-visible]/card:w-[30rem] group-has-[:focus-visible]/card:-translate-y-1 group-has-[:focus-visible]/card:opacity-100"
+			class="pixel-frame invisible absolute top-0 z-20 h-full w-full overflow-hidden bg-[#05070a] opacity-0 [--frame-color:var(--accent)] [--frame-extra:0_12px_24px_-6px_var(--login-drop)] [--frame-size:3px] transition-[width,opacity,visibility,translate] duration-200 ease-out motion-reduce:transition-none group-hover/card:visible group-hover/card:w-[34rem] group-hover/card:-translate-y-1 group-hover/card:opacity-100 group-hover/card:delay-300 group-has-[:focus-visible]/card:visible group-has-[:focus-visible]/card:w-[34rem] group-has-[:focus-visible]/card:-translate-y-1 group-has-[:focus-visible]/card:opacity-100"
 			[class]="toLeft() ? 'right-0' : 'left-0'"
 			role="group"
 			[attr.aria-label]="animation().title"
@@ -297,17 +298,6 @@ export class AnimationCardComponent {
 	 * The pixel heart of the like button.
 	 */
 	protected readonly heart = HEART;
-
-	/**
-	 * True when the thumbnail could not be loaded, so the card shows the drawing instead. It starts
-	 * over when the animation gets another thumbnail.
-	 */
-	protected readonly thumbnailFailed = linkedSignal({ source: () => this.animation().thumbnail, computation: () => false });
-
-	/**
-	 * The address of the thumbnail to show, or null to show the drawing.
-	 */
-	protected readonly thumbnail = computed(() => this.thumbnailFailed() ? null : this.animation().thumbnail ?? null);
 
 	/**
 	 * The LEDs of the picture, row after row.

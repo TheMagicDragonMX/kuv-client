@@ -62,7 +62,7 @@ const PAGE_SHARE = 0.8;
 						(scroll)="update()"
 					>
 						@for (animation of animations(); track animation.id) {
-							<li class="w-52 flex-none snap-start sm:w-54">
+							<li class="w-60 flex-none snap-start sm:w-64">
 								<app-animation-card class="h-full" [animation]="animation" [liked]="liked().has(animation.id)"
 									[saved]="saved().has(animation.id)"
 									[favorite]="favorites().has(animation.id)"

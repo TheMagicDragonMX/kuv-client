@@ -15,7 +15,7 @@ const LED_COUNT = ART_SIDE * ART_SIDE;
 	selector: 'app-animation-empty-card',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	host: { class: 'block w-52 sm:w-54' },
+	host: { class: 'block w-60 sm:w-64' },
 	template: `
 		<article class="pixel-frame flex h-full flex-col gap-3 bg-slate-900/50 p-3 [--frame-color:rgba(159,176,196,0.14)] [--frame-size:3px]">
 			<div class="pixel-frame bg-led-panel p-4 [--frame-color:rgba(159,176,196,0.12)]" aria-hidden="true">

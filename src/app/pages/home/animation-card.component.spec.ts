@@ -36,28 +36,18 @@ describe('AnimationCardComponent', () => {
 		expect(picture.querySelectorAll('.bg-led-pink').length).toBeGreaterThan(0);
 	});
 
-	it('shows the thumbnail instead of the drawing when there is one', () => {
+	it('plays the video of the animation in a loop, muted, instead of the drawing when there is one', () => {
 		const fixture = TestBed.createComponent(AnimationCardComponent);
-		fixture.componentRef.setInput('animation', { ...ANIMATION, thumbnail: 'https://api.test/creations/1/thumbnail' });
+		fixture.componentRef.setInput('animation', { ...ANIMATION, video: 'corazon.webm' });
 		fixture.detectChanges();
 		const element = fixture.nativeElement as HTMLElement;
 		const picture = element.querySelector('article [aria-hidden="true"]') as HTMLElement;
+		const video = picture.querySelector('video') as HTMLVideoElement;
 
-		expect(picture.querySelector('img')?.getAttribute('src')).toBe('https://api.test/creations/1/thumbnail');
+		expect(video.getAttribute('src')).toBe('corazon.webm');
+		expect(video.loop).toBe(true);
+		expect(video.muted).toBe(true);
 		expect(picture.querySelectorAll('.rounded-full')).toHaveLength(0);
-	});
-
-	it('goes back to the drawing when the thumbnail cannot be loaded', () => {
-		const fixture = TestBed.createComponent(AnimationCardComponent);
-		fixture.componentRef.setInput('animation', { ...ANIMATION, thumbnail: 'https://api.test/creations/1/thumbnail' });
-		fixture.detectChanges();
-		const element = fixture.nativeElement as HTMLElement;
-
-		element.querySelector('article img')?.dispatchEvent(new Event('error'));
-		fixture.detectChanges();
-
-		expect(element.querySelector('article img')).toBeNull();
-		expect(element.querySelector('article [aria-hidden="true"]')?.querySelectorAll('.rounded-full')).toHaveLength(64);
 	});
 
 	it('says whether it is liked, and names the animation on the button', () => {
@@ -297,7 +287,7 @@ describe('AnimationCardComponent', () => {
 		it('is hidden until the pointer rests on the card or one of its buttons has the keyboard focus', () => {
 			const panel = panelOf(createCard().element);
 
-			for (const name of [ 'invisible', 'opacity-0', 'w-full', 'group-hover/card:visible', 'group-hover/card:w-[30rem]', 'group-hover/card:delay-300', 'group-has-[:focus-visible]/card:visible' ])
+			for (const name of [ 'invisible', 'opacity-0', 'w-full', 'group-hover/card:visible', 'group-hover/card:w-[34rem]', 'group-hover/card:delay-300', 'group-has-[:focus-visible]/card:visible' ])
 				expect(panel.classList.contains(name), name).toBe(true);
 		});
 
