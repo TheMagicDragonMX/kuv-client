@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { PlayWhenVisibleDirective } from './play-when-visible.directive';
@@ -9,9 +9,14 @@ import { PlayWhenVisibleDirective } from './play-when-visible.directive';
 @Component({
 	standalone: true,
 	imports: [ PlayWhenVisibleDirective ],
-	template: `<video appPlayWhenVisible src="clip.mp4" loop muted playsinline></video>`,
+	template: `<video [appPlayWhenVisible]="source()" loop muted playsinline></video>`,
 })
-class HostPage {}
+class HostPage {
+	/**
+	 * The address of the video.
+	 */
+	readonly source = signal('clip.mp4');
+}
 
 describe('PlayWhenVisibleDirective', () => {
 	/**
@@ -41,7 +46,25 @@ describe('PlayWhenVisibleDirective', () => {
 
 	afterEach(() => vi.unstubAllGlobals());
 
-	it('plays the video while it is on screen and pauses it when it leaves, without autoplay', async () => {
+	it('loads nothing until the video is on screen, then loads it whole and plays it', async () => {
+		const fixture = TestBed.createComponent(HostPage);
+		fixture.detectChanges();
+		await fixture.whenStable();
+
+		const video = fixture.nativeElement.querySelector('video') as HTMLVideoElement;
+		const play = vi.spyOn(video, 'play').mockResolvedValue();
+
+		expect(video.hasAttribute('src')).toBe(false);
+		expect(video.getAttribute('preload')).toBe('none');
+		expect(video.hasAttribute('autoplay')).toBe(false);
+
+		report(true);
+		expect(video.getAttribute('src')).toBe('clip.mp4');
+		expect(video.preload).toBe('auto');
+		expect(play).toHaveBeenCalledTimes(1);
+	});
+
+	it('pauses the video when it leaves the screen, keeping it loaded, and plays it again when it comes back', async () => {
 		const fixture = TestBed.createComponent(HostPage);
 		fixture.detectChanges();
 		await fixture.whenStable();
@@ -50,13 +73,34 @@ describe('PlayWhenVisibleDirective', () => {
 		const play = vi.spyOn(video, 'play').mockResolvedValue();
 		const pause = vi.spyOn(video, 'pause').mockImplementation(() => undefined);
 
-		expect(video.hasAttribute('autoplay')).toBe(false);
-		expect(video.getAttribute('preload')).toBe('metadata');
-
 		report(true);
-		expect(play).toHaveBeenCalledTimes(1);
-
 		report(false);
 		expect(pause).toHaveBeenCalledTimes(1);
+		expect(video.getAttribute('src')).toBe('clip.mp4');
+
+		report(true);
+		expect(play).toHaveBeenCalledTimes(2);
+	});
+
+	it('takes a new address once it is loaded, but not before it is seen', async () => {
+		const fixture = TestBed.createComponent(HostPage);
+		fixture.detectChanges();
+		await fixture.whenStable();
+
+		const video = fixture.nativeElement.querySelector('video') as HTMLVideoElement;
+		vi.spyOn(video, 'play').mockResolvedValue();
+
+		fixture.componentInstance.source.set('other.mp4');
+		fixture.detectChanges();
+		await fixture.whenStable();
+		expect(video.hasAttribute('src')).toBe(false);
+
+		report(true);
+		expect(video.getAttribute('src')).toBe('other.mp4');
+
+		fixture.componentInstance.source.set('other.mp4?v=2');
+		fixture.detectChanges();
+		await fixture.whenStable();
+		expect(video.getAttribute('src')).toBe('other.mp4?v=2');
 	});
 });

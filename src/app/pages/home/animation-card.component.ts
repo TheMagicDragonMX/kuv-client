@@ -105,8 +105,8 @@ const ARROW_ROOM = 48;
 		<article class="pixel-frame flex h-full cursor-pointer flex-col gap-3 bg-slate-900/80 p-3 transition-transform duration-150 ease-[steps(2)] [--frame-color:var(--login-card-line)] [--frame-size:3px] motion-reduce:transition-none hover:-translate-y-1 hover:[--frame-color:var(--accent)] hover:[--frame-extra:0_10px_20px_-6px_var(--login-drop)] focus-within:[--frame-color:var(--accent)]" (click)="viewed.emit()">
 			<div class="pixel-frame bg-led-panel p-4 [--frame-color:rgba(159,176,196,0.16)]" aria-hidden="true">
 				@if (animation().video; as source) {
-					<!-- The animation itself, playing in a loop while the card is on screen. It is the dark recording, over the same dark color as the panel, so they blend into one. -->
-					<video #preview appPlayWhenVisible class="block aspect-square w-full object-cover" [src]="source" loop muted playsinline></video>
+					<!-- The animation itself, playing in a loop while the card is on screen. It only starts loading the first time the card is seen. It is the dark recording, over the same dark color as the panel, so they blend into one. -->
+					<video #preview [appPlayWhenVisible]="source" class="block aspect-square w-full object-cover" loop muted playsinline></video>
 				} @else {
 					<div class="grid grid-cols-8 gap-1.25">
 						@for (dot of dots(); track $index) {
