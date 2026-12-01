@@ -172,7 +172,7 @@ describe('AnimationCardComponent', () => {
 			expect(leds[0].classList.contains('animate-led-wave')).toBe(false);
 		});
 
-		it('plays the video of the animation while the card is open, from the start each time', () => {
+		it('plays the video of the animation only while the card is open', () => {
 			const { fixture, element } = createCard();
 			fixture.componentRef.setInput('animation', { ...ANIMATION, video: 'corazon.webm' });
 			fixture.detectChanges();
@@ -197,10 +197,30 @@ describe('AnimationCardComponent', () => {
 			element.dispatchEvent(new PointerEvent('pointerenter'));
 			expect(playing).toBe(true);
 
-			video.currentTime = 3;
 			element.dispatchEvent(new PointerEvent('pointerleave'));
 			expect(playing).toBe(false);
-			expect(video.currentTime).toBe(0);
+		});
+
+		it('starts the video of the expanded card where the video of the card is, and matches it again once it plays', async () => {
+			const { fixture, element } = createCard();
+			fixture.componentRef.setInput('animation', { ...ANIMATION, video: 'corazon.webm' });
+			fixture.detectChanges();
+
+			const preview = element.querySelector('article video') as HTMLVideoElement;
+			const video = buttonOf(element, 'Visualizar').querySelector('video') as HTMLVideoElement;
+			let started: () => void = () => undefined;
+			video.play = () => new Promise<void>((resolve) => {
+				started = resolve;
+			});
+
+			preview.currentTime = 2;
+			element.dispatchEvent(new PointerEvent('pointerenter'));
+			expect(video.currentTime).toBe(2);
+
+			preview.currentTime = 2.5;
+			started();
+			await Promise.resolve();
+			expect(video.currentTime).toBe(2.5);
 		});
 
 		it('shows the name, the author, the day and the category on the left, in white over the gradient', () => {
