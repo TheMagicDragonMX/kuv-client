@@ -72,7 +72,8 @@ const ARROW_ROOM = 48;
  * A card of the home page: the animation itself playing in a loop (its video, only while the card
  * is on screen; without one, a drawing made of LEDs), its name, its author (with their small
  * picture) and a button to like it. The video, the LEDs and the picture of the author are
- * decoration; the card is described by its text.
+ * decoration; the card is described by its text. Pressing the card anywhere but on its like button
+ * opens the animation.
  *
  * With the pointer over it for a moment, it expands into a wider rectangle over the cards next to
  * it, as tall as the card. Its background then turns, little by little, into the animation playing:
@@ -100,7 +101,8 @@ const ARROW_ROOM = 48;
 		'(focusout)': 'leave($event)',
 	},
 	template: `
-		<article class="pixel-frame flex h-full flex-col gap-3 bg-slate-900/80 p-3 transition-transform duration-150 ease-[steps(2)] [--frame-color:var(--login-card-line)] [--frame-size:3px] motion-reduce:transition-none hover:-translate-y-1 hover:[--frame-color:var(--accent)] hover:[--frame-extra:0_10px_20px_-6px_var(--login-drop)] focus-within:[--frame-color:var(--accent)]">
+		<!-- Pressing anywhere on the card opens the animation, before it has even expanded. It is not a button itself, since it holds the like button; the keyboard and screen readers reach the same action through the "Visualizar" button of the expanded card. -->
+		<article class="pixel-frame flex h-full cursor-pointer flex-col gap-3 bg-slate-900/80 p-3 transition-transform duration-150 ease-[steps(2)] [--frame-color:var(--login-card-line)] [--frame-size:3px] motion-reduce:transition-none hover:-translate-y-1 hover:[--frame-color:var(--accent)] hover:[--frame-extra:0_10px_20px_-6px_var(--login-drop)] focus-within:[--frame-color:var(--accent)]" (click)="viewed.emit()">
 			<div class="pixel-frame bg-led-panel p-4 [--frame-color:rgba(159,176,196,0.16)]" aria-hidden="true">
 				@if (animation().video; as source) {
 					<!-- The animation itself, playing in a loop while the card is on screen. It is the dark recording, over the same dark color as the panel, so they blend into one. -->
@@ -126,7 +128,7 @@ const ARROW_ROOM = 48;
 						[class]="liked() ? 'text-like' : 'text-slate-400'"
 						[attr.aria-pressed]="liked()"
 						[attr.aria-label]="'Me gusta: ' + animation().title"
-						(click)="toggled.emit()"
+						(click)="$event.stopPropagation(); toggled.emit()"
 					>
 						<ng-container *ngTemplateOutlet="likeContent" />
 					</button>
@@ -261,7 +263,7 @@ export class AnimationCardComponent {
 	readonly favorite = input(false);
 
 	/**
-	 * The user pressed the animation in the expanded card, to see it.
+	 * The user pressed the card, or the animation in the expanded card, to see it.
 	 */
 	readonly viewed = output<void>();
 

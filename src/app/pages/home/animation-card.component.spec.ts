@@ -50,6 +50,22 @@ describe('AnimationCardComponent', () => {
 		expect(picture.querySelectorAll('.rounded-full')).toHaveLength(0);
 	});
 
+	it('opens the animation when the card is pressed, but not when its like button is', () => {
+		const { fixture, element } = createCard();
+		let viewed = 0;
+		let liked = 0;
+		fixture.componentInstance.viewed.subscribe(() => viewed++);
+		fixture.componentInstance.toggled.subscribe(() => liked++);
+
+		(element.querySelector('article h3') as HTMLElement).click();
+		expect(viewed).toBe(1);
+
+		(element.querySelector('article button') as HTMLButtonElement).click();
+		expect(liked).toBe(1);
+		expect(viewed).toBe(1);
+		expect(element.querySelector('article')?.classList.contains('cursor-pointer')).toBe(true);
+	});
+
 	it('says whether it is liked, and names the animation on the button', () => {
 		const { element } = createCard(true);
 		const button = element.querySelector('button') as HTMLButtonElement;
