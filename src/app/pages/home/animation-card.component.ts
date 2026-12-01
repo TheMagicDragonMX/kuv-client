@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { AvatarComponent } from '../../components/avatar/avatar.component';
 import { PixelLoaderComponent } from '../../components/pixel-loader/pixel-loader.component';
 import { PlayWhenVisibleDirective } from '../../components/play-when-visible.directive';
@@ -53,6 +53,12 @@ const ICONS = {
 const ACTION_OFF = 'bg-black/45 text-white/85 [--frame-color:rgba(255,255,255,0.25)] hover:bg-black/65 hover:text-white';
 
 /**
+ * How a card was opened: under the pointer (it waits a moment before showing) or with the keyboard
+ * (it shows at once).
+ */
+export type OpenedBy = 'pointer' | 'keyboard';
+
+/**
  * Milliseconds between the LEDs of two neighbouring diagonals in the wave that plays when there is
  * no video, so the light runs across the picture.
  */
@@ -61,13 +67,13 @@ const WAVE_STEP_MS = 90;
 /**
  * Width of the expanded card, in rem. The same as its `w-[34rem]` class.
  */
-const PANEL_REM = 34;
+export const PANEL_REM = 34;
 
 /**
  * Room, in pixels, left free at the side of the row for its arrow, so the expanded card does not
  * go under it.
  */
-const ARROW_ROOM = 48;
+export const ARROW_ROOM = 48;
 
 /**
  * A card of the home page: the animation itself playing in a loop (its video, only while the card
@@ -84,8 +90,10 @@ const ARROW_ROOM = 48;
  * bottom right corner. Pressing the background opens the animation.
  *
  * It grows to the right; only when the row has no room on that side does it grow to the left. It
- * also opens when one of its buttons gets the keyboard focus, so they can be reached without a
- * mouse. On a touch screen it does not open: there is no pointer to hover. Only one of its two
+ * also opens when it gets the keyboard focus: the row moves the focus from card to card with the
+ * arrow keys, and only its current card is in the Tab order, with Tab going on to the like, save
+ * and favorite buttons of the expanded card. Only one card of the page is open at a time: opening
+ * one, with the pointer or the keyboard, closes the one that was open. On a touch screen it does not open: there is no pointer to hover. Only one of its two
  * videos plays at a time, and only while it can be seen: the card's while it is closed, the
  * expanded card's while it is open. Each starts at the frame the other stopped at, so the animation
  * goes on from where it was instead of starting over.
@@ -97,14 +105,14 @@ const ARROW_ROOM = 48;
 	imports: [ NgTemplateOutlet, AvatarComponent, PixelLoaderComponent, PlayWhenVisibleDirective ],
 	host: {
 		class: 'group/card relative block',
-		'(pointerenter)': 'open()',
-		'(pointerleave)': 'close()',
-		'(focusin)': 'open()',
+		'[attr.data-open]': 'openedBy()',
+		'(pointerenter)': 'pointerEntered()',
+		'(pointerleave)': 'pointerLeft()',
+		'(focusin)': "open('keyboard')",
 		'(focusout)': 'leave($event)',
 	},
 	template: `
-		<!-- Pressing anywhere on the card opens the animation, before it has even expanded. It is not a button itself, since it holds the like button; the keyboard and screen readers reach the same action through the "Visualizar" button of the expanded card. -->
-		<article class="pixel-frame flex h-full cursor-pointer flex-col gap-3 bg-slate-900/80 p-3 transition-transform duration-150 ease-[steps(2)] [--frame-color:var(--login-card-line)] [--frame-size:3px] motion-reduce:transition-none hover:-translate-y-1 hover:[--frame-color:var(--accent)] hover:[--frame-extra:0_10px_20px_-6px_var(--login-drop)] focus-within:[--frame-color:var(--accent)]" (click)="viewed.emit()">
+		<article class="pixel-frame relative flex h-full flex-col gap-3 bg-slate-900/80 p-3 transition-transform duration-150 ease-[steps(2)] [--frame-color:var(--login-card-line)] [--frame-size:3px] motion-reduce:transition-none hover:-translate-y-1 hover:[--frame-color:var(--accent)] hover:[--frame-extra:0_10px_20px_-6px_var(--login-drop)] focus-within:[--frame-color:var(--accent)]">
 			<div class="pixel-frame bg-led-panel p-4 [--frame-color:rgba(159,176,196,0.16)]" aria-hidden="true">
 				<div class="relative">
 					@if (previewSource(); as source) {
@@ -134,23 +142,35 @@ const ARROW_ROOM = 48;
 						<app-avatar class="size-5 text-[0.7rem]" [name]="animation().author" [photo]="animation().authorPhoto ?? null" />
 						<span class="truncate">{{ animation().author }}</span>
 					</span>
+					<!-- Above the button that covers the card, so it can be pressed. Out of the Tab order: the keyboard reaches the like button of the expanded card, which covers this one once the card has the focus. -->
 					<button
 						type="button"
-						class="-my-2 -mr-2 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 px-3 font-bold transition duration-150 hover:bg-slate-400/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--login-focus) focus-visible:outline-dashed"
+						tabindex="-1"
+						class="relative z-10 -my-2 -mr-2 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 px-3 font-bold transition duration-150 hover:bg-slate-400/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--login-focus) focus-visible:outline-dashed"
 						[class]="liked() ? 'text-like' : 'text-slate-400'"
 						[attr.aria-pressed]="liked()"
 						[attr.aria-label]="'Me gusta: ' + animation().title"
-						(click)="$event.stopPropagation(); toggled.emit()"
+						(click)="toggled.emit()"
 					>
 						<ng-container *ngTemplateOutlet="likeContent" />
 					</button>
 				</div>
 			</div>
+
+			<!-- A button as large as the card, over everything but the like button: pressing anywhere on the card opens the animation, before it has even expanded. It is what the keyboard focuses: only the current card of the row is in the Tab order (the row moves it with the arrow keys), and focusing it expands the card. -->
+			<button
+				#main
+				type="button"
+				class="absolute inset-0 cursor-pointer focus-visible:outline-none"
+				[attr.tabindex]="current() ? 0 : -1"
+				[attr.aria-label]="'Visualizar: ' + animation().title"
+				(click)="viewed.emit()"
+			></button>
 		</article>
 
-		<!-- The expanded card. It is hidden until the pointer rests on the card (or a button of it has the keyboard focus), and grows from the width of the card, as tall as it. It is dark in both themes: it is a screen showing the animation. -->
+		<!-- The expanded card. It is hidden until the card opens (data-open on the card: after a moment under the pointer, at once with the keyboard), and grows from the width of the card, as tall as it. It is dark in both themes: it is a screen showing the animation. -->
 		<div
-			class="pixel-frame invisible absolute top-0 z-20 h-full w-full overflow-hidden bg-[#05070a] opacity-0 [--frame-color:var(--accent)] [--frame-extra:0_12px_24px_-6px_var(--login-drop)] [--frame-size:3px] transition-[width,opacity,visibility,translate] duration-200 ease-out motion-reduce:transition-none group-hover/card:visible group-hover/card:w-[34rem] group-hover/card:-translate-y-1 group-hover/card:opacity-100 group-hover/card:delay-300 group-has-[:focus-visible]/card:visible group-has-[:focus-visible]/card:w-[34rem] group-has-[:focus-visible]/card:-translate-y-1 group-has-[:focus-visible]/card:opacity-100"
+			class="pixel-frame invisible absolute top-0 z-20 h-full w-full overflow-hidden bg-[#05070a] opacity-0 [--frame-color:var(--accent)] [--frame-extra:0_12px_24px_-6px_var(--login-drop)] [--frame-size:3px] transition-[width,opacity,visibility,translate] duration-200 ease-out motion-reduce:transition-none group-data-open/card:visible group-data-open/card:w-[34rem] group-data-open/card:-translate-y-1 group-data-open/card:opacity-100 group-data-[open=pointer]/card:delay-300"
 			[class]="toLeft() ? 'right-0' : 'left-0'"
 			role="group"
 			[attr.aria-label]="animation().title"
@@ -158,7 +178,8 @@ const ARROW_ROOM = 48;
 			<!-- The background: the animation playing. It fades in once the card has opened. Pressing it opens the animation. -->
 			<button
 				type="button"
-				class="absolute inset-0 block size-full cursor-pointer overflow-hidden bg-led-panel opacity-0 transition-opacity duration-700 ease-out group-hover/card:opacity-100 group-hover/card:delay-500 group-has-[:focus-visible]/card:opacity-100 focus-visible:outline-2 focus-visible:-outline-offset-6 focus-visible:outline-(--login-focus) focus-visible:outline-dashed motion-reduce:transition-none"
+				class="absolute inset-0 block size-full cursor-pointer overflow-hidden bg-led-panel opacity-0 transition-opacity duration-700 ease-out group-data-open/card:opacity-100 group-data-[open=pointer]/card:delay-500 focus-visible:outline-2 focus-visible:-outline-offset-6 focus-visible:outline-(--login-focus) focus-visible:outline-dashed motion-reduce:transition-none"
+				tabindex="-1"
 				[attr.aria-label]="'Visualizar: ' + animation().title"
 				title="Visualizar"
 				(click)="viewed.emit()"
@@ -172,7 +193,7 @@ const ARROW_ROOM = 48;
 						<div class="grid w-full grid-cols-8 gap-2 p-2">
 							@for (dot of dots(); track $index) {
 								<div
-									class="aspect-square rounded-full motion-safe:group-hover/card:animate-led-wave motion-safe:group-has-[:focus-visible]/card:animate-led-wave"
+									class="aspect-square rounded-full motion-safe:group-data-open/card:animate-led-wave"
 									[class]="classOf(dot)"
 									[style.animation-delay.ms]="waveDelay($index)"
 								></div>
@@ -204,7 +225,7 @@ const ARROW_ROOM = 48;
 			<div class="absolute right-3 bottom-3 flex items-center gap-1.5" role="group" aria-label="Acciones">
 				<button
 					type="button"
-					tabindex="-1"
+					[attr.tabindex]="current() ? 0 : -1"
 					class="inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 pixel-frame px-3 text-sm font-bold transition duration-150 ease-[steps(2)] hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white focus-visible:outline-dashed motion-reduce:transition-none motion-reduce:hover:translate-y-0"
 					[class]="liked() ? 'bg-led-pink/25 text-led-pink [--frame-color:color-mix(in_srgb,var(--color-led-pink)_60%,transparent)]' : actionOff"
 					[attr.aria-pressed]="liked()"
@@ -219,6 +240,7 @@ const ARROW_ROOM = 48;
 					type="button"
 					class="grid h-11 min-w-11 cursor-pointer place-items-center pixel-frame transition duration-150 ease-[steps(2)] hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white focus-visible:outline-dashed motion-reduce:transition-none motion-reduce:hover:translate-y-0"
 					[class]="saved() ? 'bg-led-cyan/25 text-led-cyan [--frame-color:color-mix(in_srgb,var(--color-led-cyan)_60%,transparent)]' : actionOff"
+					[attr.tabindex]="current() ? 0 : -1"
 					[attr.aria-label]="'Guardar: ' + animation().title"
 					[attr.aria-pressed]="saved()"
 					[title]="saved() ? 'Guardado' : 'Guardar'"
@@ -230,6 +252,7 @@ const ARROW_ROOM = 48;
 					type="button"
 					class="grid h-11 min-w-11 cursor-pointer place-items-center pixel-frame transition duration-150 ease-[steps(2)] hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white focus-visible:outline-dashed motion-reduce:transition-none motion-reduce:hover:translate-y-0"
 					[class]="favorite() ? 'bg-led-yellow/25 text-led-yellow [--frame-color:color-mix(in_srgb,var(--color-led-yellow)_60%,transparent)]' : actionOff"
+					[attr.tabindex]="current() ? 0 : -1"
 					[attr.aria-label]="'Favorito: ' + animation().title"
 					[attr.aria-pressed]="favorite()"
 					[title]="favorite() ? 'En favoritos' : 'Agregar a favoritos'"
@@ -250,9 +273,20 @@ const ARROW_ROOM = 48;
 })
 export class AnimationCardComponent {
 	/**
+	 * The card that is open, if any. Only one card of the page is open at a time: opening one
+	 * closes this one, wherever it is, so the pointer and the keyboard never leave two open.
+	 */
+	private static openCard: AnimationCardComponent | null = null;
+
+	/**
 	 * The animation the card shows.
 	 */
 	readonly animation = input.required<CommunityAnimation>();
+
+	/**
+	 * True when it is the current card of its row: the one the Tab key reaches.
+	 */
+	readonly current = input(false);
 
 	/**
 	 * True when the user already liked it.
@@ -273,6 +307,16 @@ export class AnimationCardComponent {
 	 * True when it is one of the user's favorites.
 	 */
 	readonly favorite = input(false);
+
+	/**
+	 * The card opened: under the pointer, with the keyboard, or because its row moved to it.
+	 */
+	readonly opened = output<void>();
+
+	/**
+	 * The card closed.
+	 */
+	readonly closed = output<void>();
 
 	/**
 	 * The user pressed the card, or the animation in the expanded card, to see it.
@@ -322,9 +366,15 @@ export class AnimationCardComponent {
 	protected readonly showLoader = computed(() => null !== this.previewSource() && !this.videoReady());
 
 	/**
+	 * How the card was opened, or null while it is closed. It is on the card as `data-open`, which
+	 * shows the expanded card.
+	 */
+	protected readonly openedBy = signal<OpenedBy | null>(null);
+
+	/**
 	 * True while the card is open: the expanded card's video plays and the card's own one waits.
 	 */
-	protected readonly isOpen = signal(false);
+	protected readonly isOpen = computed(() => null !== this.openedBy());
 
 	/**
 	 * True when the expanded card grows to the left, because there is no room on the right.
@@ -362,47 +412,106 @@ export class AnimationCardComponent {
 	private readonly preview = viewChild<ElementRef<HTMLVideoElement>>('preview');
 
 	/**
+	 * The button that covers the card, which the keyboard focuses.
+	 */
+	private readonly main = viewChild.required<ElementRef<HTMLButtonElement>>('main');
+
+	/**
 	 * The element of the card, to measure where it is.
 	 */
 	private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
 	/**
-	 * The card is about to open (the pointer came in, or a button of it got the focus): decides
-	 * which way it grows, and hands the animation over to the video of the expanded card, at the
-	 * frame the card's video is at.
+	 * Forgets the card as the open one when it goes away.
 	 */
-	protected open (): void {
-		this.placePanel();
-
-		if (this.isOpen())
-			return;
-
-		this.takeFrame();
-		this.isOpen.set(true);
+	constructor () {
+		inject(DestroyRef).onDestroy(() => {
+			if (this === AnimationCardComponent.openCard)
+				AnimationCardComponent.openCard = null;
+		});
 	}
 
 	/**
-	 * The card closed: hands the animation back to the card's video, at the frame the expanded
-	 * card's video got to.
+	 * Opens the card, closing the one that was open (anywhere on the page): decides which way it
+	 * grows and hands the animation over to the video of the expanded card, at the frame the card's
+	 * video is at. When the row is about to scroll to it, `shift` is by how many pixels: the card
+	 * will end up that much further left, and the expanded card grows the right way for where it
+	 * will be. Nothing happens if it is already open.
 	 */
-	protected close (): void {
+	open (how: OpenedBy, shift = 0): void {
+		if (this.isOpen())
+			return;
+
+		if (AnimationCardComponent.openCard && this !== AnimationCardComponent.openCard)
+			AnimationCardComponent.openCard.close();
+
+		AnimationCardComponent.openCard = this;
+		this.placePanel(shift);
+		this.takeFrame();
+		this.openedBy.set(how);
+		this.opened.emit();
+	}
+
+	/**
+	 * Closes the card: hands the animation back to the card's video, at the frame the expanded
+	 * card's video got to. Nothing happens if it is already closed.
+	 */
+	close (): void {
 		if (!this.isOpen())
 			return;
 
 		const video = this.video()?.nativeElement;
 		const preview = this.preview()?.nativeElement;
 
-		if (video && preview && video.readyState > 0)
+		if (video && preview && 0 < video.readyState)
 			preview.currentTime = video.currentTime;
 
-		this.isOpen.set(false);
+		if (this === AnimationCardComponent.openCard)
+			AnimationCardComponent.openCard = null;
+
+		this.openedBy.set(null);
+		this.closed.emit();
 	}
 
 	/**
-	 * The keyboard focus moved: closes the card when it went somewhere outside it.
+	 * Gives the card the keyboard focus, on the button that covers it, without scrolling to it: the
+	 * row scrolls itself.
+	 */
+	focus (): void {
+		this.main().nativeElement.focus({ preventScroll: true });
+	}
+
+	/**
+	 * The pointer came onto the card: it opens, and takes over from the keyboard, so a card that has
+	 * the focus somewhere else lets go of it (and closes). From here the arrow keys move from this
+	 * card.
+	 */
+	protected pointerEntered (): void {
+		const focused = document.activeElement;
+
+		if (focused instanceof HTMLElement && focused.closest('.group\\/card') && !this.element.nativeElement.contains(focused))
+			focused.blur();
+
+		this.open('pointer');
+	}
+
+	/**
+	 * The pointer left the card: it closes, unless the keyboard is using it (one of its buttons has
+	 * the keyboard focus).
+	 */
+	protected pointerLeft (): void {
+		if (!this.element.nativeElement.querySelector(':focus-visible'))
+			this.close();
+	}
+
+	/**
+	 * The keyboard focus moved: closes the card when it went somewhere outside it, unless the
+	 * pointer is still on it.
 	 */
 	protected leave (event: FocusEvent): void {
-		if (!this.element.nativeElement.contains(event.relatedTarget as Node | null))
+		const card = this.element.nativeElement;
+
+		if (!card.contains(event.relatedTarget as Node | null) && !card.matches(':hover'))
 			this.close();
 	}
 
@@ -421,17 +530,19 @@ export class AnimationCardComponent {
 
 	/**
 	 * Decides which way the expanded card grows: to the right, unless the row it is in (the list
-	 * that scrolls) has no room for it on that side, leaving space for the arrow of the row.
+	 * that scrolls) has no room for it on that side, leaving space for the arrow of the row. `shift`
+	 * is how far the row is about to scroll, in pixels.
 	 */
-	protected placePanel (): void {
+	protected placePanel (shift = 0): void {
 		const card = this.element.nativeElement;
+		const left = card.getBoundingClientRect().left - shift;
 		const row = card.closest('[role="list"]') ?? card.parentElement;
 
 		if (!row)
 			return;
 
 		const width = PANEL_REM * parseFloat(getComputedStyle(document.documentElement).fontSize || '16');
-		const room = row.getBoundingClientRect().right - card.getBoundingClientRect().left;
+		const room = row.getBoundingClientRect().right - left;
 
 		this.toLeft.set(room < width + ARROW_ROOM);
 	}

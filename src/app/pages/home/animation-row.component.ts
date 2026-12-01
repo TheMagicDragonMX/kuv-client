@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, afterNextRender, afterRenderEffect, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, HostListener, afterNextRender, afterRenderEffect, inject, input, linkedSignal, output, signal, viewChild, viewChildren } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MenuSoundService } from '../../services/menu-sound.service';
-import { AnimationCardComponent } from './animation-card.component';
+import { ARROW_ROOM, AnimationCardComponent, PANEL_REM } from './animation-card.component';
 import { AnimationEmptyCardComponent } from './animation-empty-card.component';
 import { CommunityAnimation } from './home-data';
 
@@ -11,11 +11,45 @@ import { CommunityAnimation } from './home-data';
 const PAGE_SHARE = 0.8;
 
 /**
+ * A key that moves between the cards.
+ */
+type KeyMove = {
+
+	/**
+	 * Which card it goes to, from the position of the card it moves from and that of the last one.
+	 */
+	to: (from: number, last: number) => number;
+
+	/**
+	 * True when it also works while only the pointer is on a card (no focus in the row).
+	 */
+	byPointer: boolean;
+};
+
+/**
+ * The keys that move between the cards.
+ */
+const KEY_TARGETS: Record<string, KeyMove> = {
+	ArrowLeft: { to: (from) => from - 1, byPointer: true },
+	ArrowRight: { to: (from) => from + 1, byPointer: true },
+	Home: { to: () => 0, byPointer: false },
+	End: { to: (_, last) => last, byPointer: false },
+};
+
+/**
  * A titled row of animation cards that the user moves through by hand: swiping on a touch screen,
- * with the scroll wheel or the keyboard, or with the arrow buttons at the sides of the row (only on
- * devices with a mouse, and only drawn while the pointer is over the row). The row has no scroll
- * bar. Nothing moves by itself, and every card is in the row once, so a screen reader or the Tab key
- * meets each of them once.
+ * with the scroll wheel, with the arrow buttons at the sides of the row (only on devices with a
+ * mouse, and only drawn while the pointer is over the row), or from card to card with the keyboard.
+ * The row has no scroll bar. Nothing moves by itself, and every card is in the row once.
+ *
+ * With the keyboard the row is one stop of the Tab key: its current card, which expands as it
+ * would under the pointer. The left and right arrow keys move to the card before or after it, one
+ * at a time, and the row scrolls, smoothly, so that the expanded card is in view. They move from
+ * the card that is open, so the pointer starts it too: once a card has opened under the pointer,
+ * the arrows go on from it, without clicking first, and the focus follows. While the focus is in
+ * the row, Home and End go to the first and last card (not while only the pointer is on it, where
+ * they scroll the page as usual). Tab goes on to the buttons of the expanded card, and then out of
+ * the row.
  */
 @Component({
 	selector: 'app-animation-row',
@@ -63,13 +97,15 @@ const PAGE_SHARE = 0.8;
 					>
 						@for (animation of animations(); track animation.id) {
 							<li class="w-60 flex-none snap-start sm:w-64">
-								<app-animation-card class="h-full" [animation]="animation" [liked]="liked().has(animation.id)"
+								<app-animation-card class="h-full" [animation]="animation" [current]="$index === current()" [liked]="liked().has(animation.id)"
 									[saved]="saved().has(animation.id)"
 									[favorite]="favorites().has(animation.id)"
 									(toggled)="toggled.emit(animation.id)"
 									(viewed)="viewed.emit(animation.id)"
 									(saveToggled)="saveToggled.emit(animation.id)"
 									(favoriteToggled)="favoriteToggled.emit(animation.id)"
+									(opened)="opened($index)"
+									(closed)="closed($index)"
 								/>
 							</li>
 						}
@@ -151,6 +187,22 @@ export class AnimationRowComponent {
 	protected readonly atEnd = signal(false);
 
 	/**
+	 * Position of the current card: the one the Tab key reaches, and the arrow keys move from. It
+	 * goes back to the first when the animations change.
+	 */
+	protected readonly current = linkedSignal({ source: () => this.animations(), computation: () => 0 });
+
+	/**
+	 * Position of the card that is open, or null when none of the row is.
+	 */
+	private readonly open = signal<number | null>(null);
+
+	/**
+	 * The cards of the row, in order.
+	 */
+	private readonly cards = viewChildren(AnimationCardComponent);
+
+	/**
 	 * The list that scrolls. It does not exist while the row has no animations.
 	 */
 	private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
@@ -212,5 +264,107 @@ export class AnimationRowComponent {
 		this.sound.move();
 
 		list.scrollBy({ left: direction * list.clientWidth * PAGE_SHARE, behavior: calm ? 'auto' : 'smooth' });
+	}
+
+	/**
+	 * A card opened: it is now the open one and the current one.
+	 */
+	protected opened (index: number): void {
+		this.open.set(index);
+		this.current.set(index);
+	}
+
+	/**
+	 * A card closed: if it was the open one, none is now.
+	 */
+	protected closed (index: number): void {
+		if (index === this.open())
+			this.open.set(null);
+	}
+
+	/**
+	 * Moves to another card when the left or right arrow is pressed (or Home or End, while the
+	 * focus is in the row), from the card that is open or else from the one that has the focus. It
+	 * listens on the whole page because a card opened under the pointer has no focus yet; then it
+	 * only acts while nothing else has the focus, so typing in a field is left alone. Arrows with
+	 * Alt, Ctrl or Meta are left to the browser.
+	 */
+	@HostListener('document:keydown', [ '$event' ])
+	protected navigate (event: KeyboardEvent): void {
+		const list = this.scroller()?.nativeElement;
+		const move = KEY_TARGETS[event.key];
+
+		if (!list || !move || event.altKey || event.ctrlKey || event.metaKey)
+			return;
+
+		const focused = document.activeElement;
+		const items = [ ...list.children ];
+		const inside = items.findIndex((item) => item.contains(focused));
+		const idle = !focused || document.body === focused;
+		const open = this.open();
+
+		if (-1 === inside && !(idle && null !== open && move.byPointer))
+			return;
+
+		const from = open ?? inside;
+		const last = items.length - 1;
+
+		event.preventDefault();
+
+		const to = Math.min(Math.max(move.to(from, last), 0), last);
+
+		if (to !== from)
+			this.focusCard(to);
+	}
+
+	/**
+	 * Opens a card, which closes the one that was open, and gives it the focus, with the sound of the
+	 * menu. The row first scrolls, smoothly unless the user asked for less motion, as little as it
+	 * takes for the expanded card to be in view: the card as close to its left edge as the snapping
+	 * allows, and the expanded card clear of the arrow on the right. When the expanded card cannot
+	 * fit on the right (at the end of the row), it grows to the left.
+	 */
+	private focusCard (index: number): void {
+		const list = this.scroller()?.nativeElement;
+		const item = list?.children[index] as HTMLElement | undefined;
+
+		if (!list || !item)
+			return;
+
+		const padding = parseFloat(getComputedStyle(list).paddingLeft) || 0;
+		const panel = PANEL_REM * parseFloat(getComputedStyle(document.documentElement).fontSize || '16');
+		const start = item.getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft;
+		const max = list.scrollWidth - list.clientWidth;
+
+		/**
+		 * Where the row can stop: with a card at its left edge (the row snaps to them), or at its end.
+		 */
+		const stops = [ ...list.children ].map((child) => child.getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft - padding);
+		const own = start - padding;
+		const least = start + Math.max(item.offsetWidth, panel) + ARROW_ROOM - list.clientWidth;
+
+		let scroll = list.scrollLeft;
+
+		if (own < scroll)
+			scroll = own;
+
+		else if (least > scroll)
+			scroll = stops.find((stop) => stop >= least && stop <= own) ?? own;
+
+		scroll = Math.min(Math.max(scroll, 0), max);
+
+		const shift = scroll - list.scrollLeft;
+
+		if (shift) {
+			const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+			list.scrollTo({ left: scroll, behavior: calm ? 'auto' : 'smooth' });
+		}
+
+		const card = this.cards()[index];
+
+		this.sound.move();
+		card?.open('keyboard', shift);
+		card?.focus();
 	}
 }

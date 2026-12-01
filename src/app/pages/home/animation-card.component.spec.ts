@@ -98,13 +98,45 @@ describe('AnimationCardComponent', () => {
 		fixture.componentInstance.viewed.subscribe(() => viewed++);
 		fixture.componentInstance.toggled.subscribe(() => liked++);
 
-		(element.querySelector('article h3') as HTMLElement).click();
-		expect(viewed).toBe(1);
+		const cover = element.querySelector('article > button') as HTMLButtonElement;
 
-		(element.querySelector('article button') as HTMLButtonElement).click();
+		cover.click();
+		expect(viewed).toBe(1);
+		expect(cover.getAttribute('aria-label')).toBe('Visualizar: Corazón que late');
+		expect(cover.classList.contains('inset-0')).toBe(true);
+		expect(cover.classList.contains('cursor-pointer')).toBe(true);
+
+		const like = element.querySelector('article button') as HTMLButtonElement;
+
+		like.click();
 		expect(liked).toBe(1);
 		expect(viewed).toBe(1);
-		expect(element.querySelector('article')?.classList.contains('cursor-pointer')).toBe(true);
+		expect(like.classList.contains('z-10')).toBe(true);
+	});
+
+	it('is in the Tab order only while it is the current card of its row, through the button that covers it', () => {
+		const { fixture, element } = createCard();
+		const cover = element.querySelector('article > button') as HTMLButtonElement;
+
+		expect(cover.getAttribute('tabindex')).toBe('-1');
+
+		fixture.componentRef.setInput('current', true);
+		fixture.detectChanges();
+		expect(cover.getAttribute('tabindex')).toBe('0');
+		expect((element.querySelector('article button') as HTMLButtonElement).getAttribute('tabindex')).toBe('-1');
+	});
+
+	it('takes the focus, on the button that covers it, without scrolling to it', () => {
+		const { fixture, element } = createCard();
+		const cover = element.querySelector('article > button') as HTMLButtonElement;
+		let options: FocusOptions | undefined;
+		cover.focus = (given?: FocusOptions) => {
+			options = given;
+		};
+
+		fixture.componentInstance.focus();
+
+		expect(options).toEqual({ preventScroll: true });
 	});
 
 	it('says whether it is liked, and names the animation on the button', () => {
@@ -207,7 +239,7 @@ describe('AnimationCardComponent', () => {
 			let viewed = 0;
 			fixture.componentInstance.viewed.subscribe(() => viewed += 1);
 
-			for (const name of [ 'opacity-0', 'group-hover/card:opacity-100', 'group-hover/card:delay-500', 'duration-700' ])
+			for (const name of [ 'opacity-0', 'group-data-open/card:opacity-100', 'group-data-[open=pointer]/card:delay-500', 'duration-700' ])
 				expect(background.classList.contains(name), name).toBe(true);
 
 			background.click();
@@ -225,7 +257,7 @@ describe('AnimationCardComponent', () => {
 			expect(leds[0].style.animationDelay).toBe('0ms');
 			expect(leds[1].style.animationDelay).toBe('90ms');
 			expect(leds[9].style.animationDelay).toBe('180ms');
-			expect(leds[0].classList.contains('motion-safe:group-hover/card:animate-led-wave')).toBe(true);
+			expect(leds[0].classList.contains('motion-safe:group-data-open/card:animate-led-wave')).toBe(true);
 			expect(leds[0].classList.contains('animate-led-wave')).toBe(false);
 		});
 
@@ -366,20 +398,94 @@ describe('AnimationCardComponent', () => {
 			expect(favorite.classList.contains('text-led-yellow')).toBe(true);
 		});
 
-		it('leaves its like button out of the Tab order, where the one of the card already is', () => {
-			const { element } = createCard();
+		it('puts like, save and favorite in the Tab order while it is the current card, but not the animation, which the card itself is', () => {
+			const { fixture, element } = createCard();
 
-			expect(buttonOf(element, 'Me gusta').getAttribute('tabindex')).toBe('-1');
+			for (const name of [ 'Me gusta', 'Guardar', 'Favorito', 'Visualizar' ])
+				expect(buttonOf(element, name).getAttribute('tabindex'), name).toBe('-1');
 
-			for (const name of [ 'Visualizar', 'Guardar', 'Favorito' ])
-				expect(buttonOf(element, name).hasAttribute('tabindex'), name).toBe(false);
+			fixture.componentRef.setInput('current', true);
+			fixture.detectChanges();
+
+			for (const name of [ 'Me gusta', 'Guardar', 'Favorito' ])
+				expect(buttonOf(element, name).getAttribute('tabindex'), name).toBe('0');
+
+			expect(buttonOf(element, 'Visualizar').getAttribute('tabindex')).toBe('-1');
 		});
 
-		it('is hidden until the pointer rests on the card or one of its buttons has the keyboard focus', () => {
-			const panel = panelOf(createCard().element);
+		it('grows the way that fits where the card will be once the row has scrolled to it', () => {
+			const { fixture, element } = createCard();
+			const list = document.createElement('ul');
+			list.setAttribute('role', 'list');
+			list.appendChild(element);
+			document.body.appendChild(list);
+			list.getBoundingClientRect = () => ({ left: 0, right: 1000 }) as DOMRect;
+			element.getBoundingClientRect = () => ({ left: 900 }) as DOMRect;
 
-			for (const name of [ 'invisible', 'opacity-0', 'w-full', 'group-hover/card:visible', 'group-hover/card:w-[34rem]', 'group-hover/card:delay-300', 'group-has-[:focus-visible]/card:visible' ])
+			fixture.componentInstance.open('keyboard', 700);
+			fixture.detectChanges();
+
+			expect(panelOf(element).classList.contains('left-0')).toBe(true);
+			list.remove();
+		});
+
+		it('is hidden until the card opens: after a moment under the pointer, at once with the keyboard', () => {
+			const { fixture, element } = createCard();
+			const panel = panelOf(element);
+
+			for (const name of [ 'invisible', 'opacity-0', 'w-full', 'group-data-open/card:visible', 'group-data-open/card:w-[34rem]', 'group-data-[open=pointer]/card:delay-300' ])
 				expect(panel.classList.contains(name), name).toBe(true);
+
+			expect(element.hasAttribute('data-open')).toBe(false);
+
+			element.dispatchEvent(new PointerEvent('pointerenter'));
+			fixture.detectChanges();
+			expect(element.getAttribute('data-open')).toBe('pointer');
+
+			element.dispatchEvent(new PointerEvent('pointerleave'));
+			fixture.detectChanges();
+			expect(element.hasAttribute('data-open')).toBe(false);
+
+			(element.querySelector('article > button') as HTMLButtonElement).dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+			fixture.detectChanges();
+			expect(element.getAttribute('data-open')).toBe('keyboard');
+		});
+
+		it('is the only open card of the page: opening one closes the one that was open, and says so', () => {
+			const first = createCard();
+			const second = createCard();
+			let opened = 0;
+			let closed = 0;
+			first.fixture.componentInstance.opened.subscribe(() => opened++);
+			first.fixture.componentInstance.closed.subscribe(() => closed++);
+
+			first.element.dispatchEvent(new PointerEvent('pointerenter'));
+			first.fixture.detectChanges();
+			expect(opened).toBe(1);
+
+			second.fixture.componentInstance.open('keyboard');
+			first.fixture.detectChanges();
+			second.fixture.detectChanges();
+
+			expect(closed).toBe(1);
+			expect(first.element.hasAttribute('data-open')).toBe(false);
+			expect(second.element.getAttribute('data-open')).toBe('keyboard');
+		});
+
+		it('lets go of the focus of another card when the pointer comes onto it, so the pointer takes over', () => {
+			const first = createCard();
+			const second = createCard();
+			document.body.append(first.element, second.element);
+			const cover = first.element.querySelector('article > button') as HTMLButtonElement;
+			cover.removeAttribute('tabindex');
+			cover.focus();
+			expect(document.activeElement).toBe(cover);
+
+			second.element.dispatchEvent(new PointerEvent('pointerenter'));
+
+			expect(document.activeElement).not.toBe(cover);
+			first.element.remove();
+			second.element.remove();
 		});
 
 		it('grows to the left when the row has no room for it on the right', () => {
@@ -395,6 +501,7 @@ describe('AnimationCardComponent', () => {
 			fixture.detectChanges();
 			expect(panelOf(element).classList.contains('left-0')).toBe(true);
 
+			element.dispatchEvent(new PointerEvent('pointerleave'));
 			element.getBoundingClientRect = () => ({ left: 700, right: 908 }) as DOMRect;
 			element.dispatchEvent(new PointerEvent('pointerenter'));
 			fixture.detectChanges();

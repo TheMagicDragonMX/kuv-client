@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { provideRouter } from '@angular/router';
 import { AnimationRowComponent } from './animation-row.component';
 import { SAMPLE_ANIMATIONS as COMMUNITY } from './home-fixtures';
@@ -182,5 +183,177 @@ describe('AnimationRowComponent', () => {
 		}
 
 		expect(list.classList.contains('[scrollbar-width:none]')).toBe(true);
+	});
+
+	describe('with the keyboard', () => {
+		/**
+		 * The buttons that cover the cards of the row, which the keyboard focuses.
+		 */
+		function coversOf (element: HTMLElement): HTMLButtonElement[] {
+			return [ ...element.querySelectorAll<HTMLButtonElement>('app-animation-card article > button') ];
+		}
+
+		/**
+		 * Presses a key on an element of the row.
+		 */
+		function press (target: HTMLElement, key: string): KeyboardEvent {
+			const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+			target.dispatchEvent(event);
+
+			return event;
+		}
+
+		it('is a single stop of the Tab key: the first card', () => {
+			const { element } = createRow();
+
+			expect(coversOf(element).map((cover) => cover.getAttribute('tabindex'))).toEqual([ '0', '-1', '-1' ]);
+		});
+
+		it('moves the focus to the next and the previous card with the arrows, and makes it the one Tab reaches', () => {
+			const { fixture, element } = createRow();
+			document.body.appendChild(element);
+			const covers = (): HTMLButtonElement[] => coversOf(element);
+
+			covers()[0].focus();
+			const event = press(covers()[0], 'ArrowRight');
+			fixture.detectChanges();
+
+			expect(event.defaultPrevented).toBe(true);
+			expect(document.activeElement).toBe(covers()[1]);
+			expect(covers().map((cover) => cover.getAttribute('tabindex'))).toEqual([ '-1', '0', '-1' ]);
+
+			press(covers()[1], 'ArrowLeft');
+			fixture.detectChanges();
+			expect(document.activeElement).toBe(covers()[0]);
+			element.remove();
+		});
+
+		it('goes to the last card with End and the first with Home, and stays put at either end', () => {
+			const { fixture, element } = createRow();
+			document.body.appendChild(element);
+			const covers = (): HTMLButtonElement[] => coversOf(element);
+
+			covers()[0].focus();
+			press(covers()[0], 'ArrowLeft');
+			expect(document.activeElement).toBe(covers()[0]);
+
+			press(covers()[0], 'End');
+			fixture.detectChanges();
+			expect(document.activeElement).toBe(covers()[2]);
+
+			press(covers()[2], 'ArrowRight');
+			expect(document.activeElement).toBe(covers()[2]);
+
+			press(covers()[2], 'Home');
+			fixture.detectChanges();
+			expect(document.activeElement).toBe(covers()[0]);
+			element.remove();
+		});
+
+		it('leaves the up and down arrows to scroll the page', () => {
+			const { element } = createRow();
+
+			expect(press(coversOf(element)[0], 'ArrowDown').defaultPrevented).toBe(false);
+		});
+
+		it('goes on from the card under the pointer, without clicking first, and the focus follows', () => {
+			const { fixture, element } = createRow();
+			document.body.appendChild(element);
+			const cards = [ ...element.querySelectorAll<HTMLElement>('app-animation-card') ];
+			(document.activeElement as HTMLElement | null)?.blur();
+
+			cards[1].dispatchEvent(new PointerEvent('pointerenter'));
+			fixture.detectChanges();
+			expect(cards[1].getAttribute('data-open')).toBe('pointer');
+
+			const event = press(document.body, 'ArrowRight');
+			fixture.detectChanges();
+
+			expect(event.defaultPrevented).toBe(true);
+			expect(document.activeElement).toBe(coversOf(element)[2]);
+			expect(cards[2].getAttribute('data-open')).toBe('keyboard');
+			expect(cards[1].hasAttribute('data-open')).toBe(false);
+			element.remove();
+		});
+
+		it('keeps one card open at a time when the keyboard moves while the pointer stays on another card', () => {
+			const { fixture, element } = createRow();
+			document.body.appendChild(element);
+			const cards = [ ...element.querySelectorAll<HTMLElement>('app-animation-card') ];
+			(document.activeElement as HTMLElement | null)?.blur();
+
+			cards[0].dispatchEvent(new PointerEvent('pointerenter'));
+			press(document.body, 'ArrowRight');
+			press(document.activeElement as HTMLElement, 'ArrowRight');
+			fixture.detectChanges();
+
+			expect(cards.map((card) => card.getAttribute('data-open'))).toEqual([ null, null, 'keyboard' ]);
+
+			cards[0].dispatchEvent(new PointerEvent('pointerleave'));
+			fixture.detectChanges();
+			expect(cards[2].getAttribute('data-open')).toBe('keyboard');
+
+			cards[1].dispatchEvent(new PointerEvent('pointerenter'));
+			fixture.detectChanges();
+			expect(cards.map((card) => card.getAttribute('data-open'))).toEqual([ null, 'pointer', null ]);
+			element.remove();
+		});
+
+		it('leaves Home and End to the page while only the pointer is on a card, and keys alone while a field has the focus', () => {
+			const { element } = createRow();
+			document.body.appendChild(element);
+			const field = document.createElement('input');
+			document.body.appendChild(field);
+			const cards = [ ...element.querySelectorAll<HTMLElement>('app-animation-card') ];
+			(document.activeElement as HTMLElement | null)?.blur();
+
+			cards[0].dispatchEvent(new PointerEvent('pointerenter'));
+			expect(press(document.body, 'End').defaultPrevented).toBe(false);
+
+			field.focus();
+			expect(press(field, 'ArrowRight').defaultPrevented).toBe(false);
+			field.remove();
+			element.remove();
+		});
+
+		it('leaves arrows with Alt, Ctrl or Meta to the browser', () => {
+			const { element } = createRow();
+			document.body.appendChild(element);
+			coversOf(element)[0].focus();
+
+			const event = new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, bubbles: true, cancelable: true });
+			coversOf(element)[0].dispatchEvent(event);
+
+			expect(event.defaultPrevented).toBe(false);
+			element.remove();
+		});
+
+		it('scrolls, smoothly, so that the expanded card of the card it moves to is in view', () => {
+			const { element } = createRow();
+			const list = element.querySelector('ul') as HTMLElement;
+			const items = [ ...list.children ] as HTMLElement[];
+			const scrollTo = vi.fn();
+			const fontSize = parseFloat(getComputedStyle(document.documentElement).fontSize || '16');
+
+			list.scrollTo = scrollTo as unknown as typeof list.scrollTo;
+			window.matchMedia = (() => ({ matches: false })) as unknown as typeof window.matchMedia;
+			Object.defineProperty(list, 'clientWidth', { value: 700 });
+			Object.defineProperty(list, 'scrollWidth', { value: 3000 });
+			list.getBoundingClientRect = () => ({ left: 0, right: 700 }) as DOMRect;
+			items.forEach((item, index) => {
+				item.getBoundingClientRect = () => ({ left: index * 500 }) as DOMRect;
+			});
+
+			document.body.appendChild(element);
+			coversOf(element)[0].focus();
+			press(coversOf(element)[0], 'ArrowRight');
+			element.remove();
+
+			const least = 500 + 34 * fontSize + 48 - 700;
+
+			expect(scrollTo).toHaveBeenCalledTimes(1);
+			expect(scrollTo.mock.calls[0][0].behavior).toBe('smooth');
+			expect(scrollTo.mock.calls[0][0].left).toBe([ 0, 500, 1000 ].find((stop) => least <= stop && 500 >= stop) ?? 500);
+		});
 	});
 });
