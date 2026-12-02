@@ -22,6 +22,21 @@ export const LED_CLASS: Record<LedColor, string> = {
 };
 
 /**
+ * The background of the glow under a cube, for each color. They are written in full so Tailwind
+ * finds them.
+ */
+const GLOW_CLASS: Record<LedColor, string> = {
+	red: 'bg-led-red',
+	orange: 'bg-led-orange',
+	yellow: 'bg-led-yellow',
+	green: 'bg-led-green',
+	cyan: 'bg-led-cyan',
+	blue: 'bg-led-blue',
+	violet: 'bg-led-violet',
+	pink: 'bg-led-pink',
+};
+
+/**
  * The class of an LED that is off.
  */
 export const LED_OFF = 'bg-led-off';
@@ -68,11 +83,12 @@ export const PANEL_REM = 34;
 export const ARROW_ROOM = 48;
 
 /**
- * A card of the home page: the animation itself playing in a loop (its video, only while the card
- * is on screen; without one, a drawing made of LEDs), filling the card, and over its bottom, on a
- * shadow, its name, its author (with their small picture) and a button to like it. While the video loads, pixels move around in its place. The
- * video, the LEDs and the picture of the author are decoration; the card is described by its text. Pressing the card anywhere but on its like button
- * opens the animation.
+ * A card of the home page, with no frame: the animation itself playing in a loop (its video, only
+ * while the card is on screen; without one, a drawing made of LEDs), floating on the page over a
+ * soft glow of its color, and below it its name, its author (with their small picture) and a
+ * button to like it. While the video loads, pixels move around in its place. The video, the LEDs
+ * and the picture of the author are decoration; the card is described by its text. Pressing the
+ * card anywhere but on its like button opens the animation.
  *
  * With the pointer over it for a moment, it expands into a wider rectangle over the cards next to
  * it, as tall as the card. Its background then turns, little by little, into the animation playing:
@@ -104,43 +120,47 @@ export const ARROW_ROOM = 48;
 		'(focusout)': 'leave($event)',
 	},
 	template: `
-		<article class="pixel-frame relative aspect-4/5 overflow-hidden bg-led-panel transition-transform duration-150 ease-[steps(2)] [--frame-color:var(--login-card-line)] [--frame-size:3px] motion-reduce:transition-none hover:-translate-y-1 hover:[--frame-color:var(--accent)] hover:[--frame-extra:0_10px_20px_-6px_var(--login-drop)] focus-within:[--frame-color:var(--accent)]">
-			<!-- The picture fills the width of the card, with no frame of its own: the card is the same dark color as the background of the recordings, so the video and the card are one surface. The card is taller than the picture (four by five), and the text sits in the room below it. -->
-			<div class="relative" aria-hidden="true">
+		<!-- No frame and no background of its own: the cube floats on the page, with a soft glow of its color under it, and the name, the author and the likes below it. The glow that follows the mouse stays off it, since it would show through the blended video. -->
+		<article class="relative flex flex-col gap-2" data-no-glow>
+			<!-- The picture, square. It lifts a little under the pointer, before the expanded card shows. -->
+			<div class="relative aspect-square w-full" aria-hidden="true">
+				<!-- The glow under the cube, in the color of its picture. -->
+				<div class="absolute inset-x-[15%] bottom-[4%] h-[10%] rounded-[50%] opacity-45 blur-[10px]" [class]="glowClass()"></div>
+
 				@if (previewSource(); as source) {
-					<!-- The animation itself, playing in a loop while the card is on screen. It only starts loading the first time the card is seen, and stops while the expanded card covers it. If it cannot be loaded, the card shows the drawing instead. -->
-					<video #preview [appPlayWhenVisible]="source" [active]="!isOpen()" class="block aspect-square w-full object-cover" loop muted playsinline (loadeddata)="videoReady.set(true)" (error)="videoFailed.set(true)"></video>
+					<!-- The animation itself, playing in a loop while the card is on screen. It only starts loading the first time the card is seen, and stops while the expanded card covers it. If it cannot be loaded, the card shows the drawing instead. It is blended into the page, so the background it was recorded over goes away and only the cube shows: the lighter of the two in the dark theme, the darker in the light one. The lift is on the video itself, since a lift on what holds it would cut it off from the page it blends into. -->
+					<video #preview [appPlayWhenVisible]="source" [active]="!isOpen()" class="relative block size-full object-cover mix-blend-lighten transition-transform duration-150 ease-[steps(2)] motion-reduce:transition-none group-hover/card:-translate-y-1 [.light_&]:mix-blend-darken" loop muted playsinline (loadeddata)="videoReady.set(true)" (error)="videoFailed.set(true)"></video>
 				} @else {
-					<div class="grid grid-cols-8 gap-1.25 p-4">
+					<div class="relative grid size-full grid-cols-8 content-center gap-1.25 p-4 transition-transform duration-150 ease-[steps(2)] motion-reduce:transition-none group-hover/card:-translate-y-1">
 						@for (dot of dots(); track $index) {
 							<div class="aspect-square rounded-full" [class]="classOf(dot)"></div>
 						}
 					</div>
 				}
 
-				<!-- Pixels moving around over the video until its first frame is ready; then they fade out, and stop moving once hidden. They stay above the text at the bottom. -->
+				<!-- Pixels moving around over the picture until the first frame of the video is ready; then they fade out, and stop moving once hidden. -->
 				@if (previewSource()) {
 					<app-pixel-loader
-						class="absolute inset-x-0 top-0 bottom-12 bg-led-panel transition-[opacity,visibility] duration-300 ease-out motion-reduce:transition-none"
+						class="absolute inset-0 transition-[opacity,visibility] duration-300 ease-out motion-reduce:transition-none"
 						[class]="showLoader() ? 'visible opacity-100' : 'invisible opacity-0 [&_*]:[animation-play-state:paused]'"
 					/>
 				}
 			</div>
 
-			<!-- The name, the author and the likes over the bottom of the picture, on a shadow that darkens it so they can be read. The card is dark in both themes, so the text is light in both. -->
-			<div class="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-linear-to-t from-black/90 via-black/60 to-transparent px-4 pt-12 pb-3">
-				<h3 class="truncate text-base font-extrabold text-white" [title]="animation().title">{{ animation().title }}</h3>
-				<div class="flex items-center justify-between gap-2 text-sm text-slate-300">
+			<!-- The name, the author and the likes, on the page under the picture, in the colors of the page's text. -->
+			<div class="flex flex-col gap-1 px-1">
+				<h3 class="truncate text-base font-extrabold text-slate-100" [title]="animation().title">{{ animation().title }}</h3>
+				<div class="flex items-center justify-between gap-2 text-sm text-slate-400">
 					<span class="flex min-w-0 items-center gap-1.5">
 						<app-avatar class="size-5 text-[0.7rem]" [name]="animation().author" [photo]="animation().authorPhoto ?? null" />
 						<span class="truncate">{{ animation().author }}</span>
 					</span>
-					<!-- Above the button that covers the card, so it can be pressed. Out of the Tab order: the keyboard reaches the like button of the expanded card, which covers this one once the card has the focus. -->
+					<!-- Above the button that covers the card, so it can be pressed. Out of the Tab order: the keyboard reaches the like button of the expanded card, which covers this one once the card has the focus. Red when liked: pink in the dark theme, a deeper red in the light one so it reads on the light page. -->
 					<button
 						type="button"
 						tabindex="-1"
-						class="relative z-10 -my-2 -mr-2 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 px-3 font-bold transition duration-150 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--login-focus) focus-visible:outline-dashed"
-						[class]="liked() ? 'text-like' : 'text-slate-300'"
+						class="relative z-10 -my-2 -mr-2 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 px-3 font-bold transition duration-150 hover:bg-slate-500/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--login-focus) focus-visible:outline-dashed"
+						[class]="liked() ? 'text-like [.light_&]:text-[#d61f45]' : 'text-slate-400'"
 						[attr.aria-pressed]="liked()"
 						[attr.aria-label]="'Me gusta: ' + animation().title"
 						(click)="toggled.emit()"
@@ -161,9 +181,9 @@ export const ARROW_ROOM = 48;
 			></button>
 		</article>
 
-		<!-- The expanded card. It is hidden until the card opens (data-open on the card: after a moment under the pointer, at once with the keyboard), and grows from the width of the card, as tall as it. It is dark in both themes: it is a screen showing the animation. -->
+		<!-- The expanded card. It is hidden until the card opens (data-open on the card: after a moment under the pointer, at once with the keyboard), and grows from the width of the card, as tall as it. Behind the video it is the color the video of the theme was recorded over, like the card. -->
 		<div
-			class="pixel-frame invisible absolute top-0 z-20 h-full w-full overflow-hidden bg-[#05070a] opacity-0 [--frame-color:var(--accent)] [--frame-extra:0_12px_24px_-6px_var(--login-drop)] [--frame-size:3px] transition-[width,opacity,visibility,translate] duration-200 ease-out motion-reduce:transition-none group-data-open/card:visible group-data-open/card:w-[34rem] group-data-open/card:-translate-y-1 group-data-open/card:opacity-100 group-data-[open=pointer]/card:delay-300"
+			class="pixel-frame invisible absolute top-0 z-20 h-full w-full overflow-hidden bg-(--stage) opacity-0 [--frame-color:var(--accent)] [--frame-extra:0_12px_24px_-6px_var(--login-drop)] [--frame-size:3px] transition-[width,opacity,visibility,translate] duration-200 ease-out motion-reduce:transition-none group-data-open/card:visible group-data-open/card:w-[34rem] group-data-open/card:-translate-y-1 group-data-open/card:opacity-100 group-data-[open=pointer]/card:delay-300"
 			[class]="toLeft() ? 'right-0' : 'left-0'"
 			role="group"
 			[attr.aria-label]="animation().title"
@@ -171,7 +191,7 @@ export const ARROW_ROOM = 48;
 			<!-- The background: the animation playing. It fades in once the card has opened. Pressing it opens the animation. -->
 			<button
 				type="button"
-				class="absolute inset-0 block size-full cursor-pointer overflow-hidden bg-led-panel opacity-0 transition-opacity duration-700 ease-out group-data-open/card:opacity-100 group-data-[open=pointer]/card:delay-500 focus-visible:outline-2 focus-visible:-outline-offset-6 focus-visible:outline-(--login-focus) focus-visible:outline-dashed motion-reduce:transition-none"
+				class="absolute inset-0 block size-full cursor-pointer overflow-hidden bg-(--stage) opacity-0 transition-opacity duration-700 ease-out group-data-open/card:opacity-100 group-data-[open=pointer]/card:delay-500 focus-visible:outline-2 focus-visible:-outline-offset-6 focus-visible:outline-(--login-focus) focus-visible:outline-dashed motion-reduce:transition-none"
 				tabindex="-1"
 				[attr.aria-label]="'Visualizar: ' + animation().title"
 				title="Visualizar"
@@ -196,8 +216,8 @@ export const ARROW_ROOM = 48;
 				}
 			</button>
 
-			<!-- A black gradient from the left, so the text over the animation can be read. -->
-			<div class="pointer-events-none absolute inset-0 bg-linear-to-r from-black/90 via-black/55 via-50% to-transparent" aria-hidden="true"></div>
+			<!-- A black gradient from the left, so the text over the animation can be read. Softer in the light theme, over the light video. -->
+			<div class="pointer-events-none absolute inset-0 bg-linear-to-r from-black/90 via-black/55 via-50% to-transparent [.light_&]:from-black/70 [.light_&]:via-black/30" aria-hidden="true"></div>
 
 			<!-- The details, on the left. They let the pointer through, so pressing them opens the animation too. -->
 			<div class="pointer-events-none absolute inset-y-0 left-0 flex w-3/5 flex-col justify-center gap-2 p-5 text-white">
@@ -388,6 +408,12 @@ export class AnimationCardComponent {
 	 * The LEDs of the picture, row after row.
 	 */
 	protected readonly dots = computed(() => artOf(this.animation().art));
+
+	/**
+	 * The classes of the glow under the cube: the color of the first LED of its picture that is on,
+	 * or cyan when none is.
+	 */
+	protected readonly glowClass = computed(() => GLOW_CLASS[this.dots().find((dot) => null !== dot) ?? 'cyan']);
 
 	/**
 	 * The likes as written on the card, counting the user's own.

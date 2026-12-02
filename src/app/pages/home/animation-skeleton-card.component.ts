@@ -7,8 +7,8 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 export const SKELETON_STEP_MS = 90;
 
 /**
- * A card a row shows while its animations are being fetched: the same size, frame and color as an
- * animation card, with nothing inside, blinking softly. It appears a moment after the cards before
+ * A card a row shows while its animations are being fetched: shaped like an animation card (a
+ * square where the cube goes and two lines where its name and author go), blinking softly. It appears a moment after the cards before
  * it (its `step` says how long), and its blink starts that much later too, so the light runs along
  * the row. It is decoration: the row says in words that it is loading.
  */
@@ -23,7 +23,11 @@ export const SKELETON_STEP_MS = 90;
 	},
 	template: `
 		<!-- The blink is on the card and the appearance on the host, so the two animations of the opacity do not override each other. -->
-		<div class="pixel-frame aspect-4/5 animate-skeleton-blink bg-led-panel [--frame-color:var(--login-card-line)] [--frame-size:3px] motion-reduce:animate-none" [style.animation-delay.ms]="delay()"></div>
+		<div class="flex animate-skeleton-blink flex-col gap-2 motion-reduce:animate-none" [style.animation-delay.ms]="delay()">
+			<div class="aspect-square bg-slate-400/15"></div>
+			<div class="mx-1 h-4 w-3/4 bg-slate-400/15"></div>
+			<div class="mx-1 h-4 w-1/2 bg-slate-400/15"></div>
+		</div>
 	`,
 })
 export class AnimationSkeletonCardComponent {

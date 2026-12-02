@@ -1,12 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { environment } from '@environment';
 import { FeedCreation } from '../../models';
 import { SnackbarService } from '../../services/snackbar.service';
 import { ThemeService } from '../../services/theme.service';
+import { AnimationCardComponent } from './animation-card.component';
 import { HomePage } from './home.component';
 
 /**
@@ -233,16 +235,21 @@ describe('HomePage', () => {
 			const { fixture, element } = createPage(CREATIONS, CREATIONS[0]);
 			const theme = TestBed.inject(ThemeService);
 			const video = (): string => element.querySelector('app-top-animation video')?.getAttribute('src') ?? '';
+			const cards = (): string[] => fixture.debugElement.queryAll(By.directive(AnimationCardComponent))
+				.map((card) => (card.componentInstance as AnimationCardComponent).animation().video)
+				.filter((url): url is string => null !== url);
 			const first = theme.theme();
 
 			expect(video()).toContain(`theme=${first}`);
+			expect(cards().length).toBeGreaterThan(0);
+			expect(cards().every((url) => url.includes(`theme=${first}`))).toBe(true);
 
 			theme.toggle();
 			fixture.detectChanges();
 
-			expect(video()).toContain(`theme=${theme.theme()}`);
 			expect(theme.theme()).not.toBe(first);
-			expect(element.querySelector('app-animation-card video')?.getAttribute('src') ?? 'theme=dark').toContain('theme=dark');
+			expect(video()).toContain(`theme=${theme.theme()}`);
+			expect(cards().every((url) => url.includes(`theme=${theme.theme()}`))).toBe(true);
 			theme.toggle();
 		});
 

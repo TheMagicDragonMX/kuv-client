@@ -162,21 +162,27 @@ export class HomePage {
 	protected readonly topLoading = signal(true);
 
 	/**
-	 * The animations of each row that has them, by the ID of the row. A row that is not in it is
-	 * still being fetched.
+	 * The creations of each row that has them, as the API gave them, by the ID of the row. A row
+	 * that is not in it is still being fetched.
 	 */
-	protected readonly rows = signal<Readonly<Record<string, CommunityAnimation[]>>>({});
+	protected readonly rows = signal<Readonly<Record<string, FeedCreation[]>>>({});
 
 	/**
-	 * The rows of the page.
+	 * The rows of the page. The videos of their cards are the ones recorded over the background of
+	 * the theme, which is the color of the cards, so they change with it.
 	 */
-	protected readonly sections = computed<HomeSection[]>(() => SECTIONS.map((source) => ({
-		id: source.id,
-		title: source.title,
-		emptyHint: source.emptyHint,
-		animations: this.rows()[source.id] ?? [],
-		loading: !(source.id in this.rows()),
-	})));
+	protected readonly sections = computed<HomeSection[]>(() => {
+		const rows = this.rows();
+		const theme = this.theme();
+
+		return SECTIONS.map((source) => ({
+			id: source.id,
+			title: source.title,
+			emptyHint: source.emptyHint,
+			animations: (rows[source.id] ?? []).map((creation) => this.toAnimation(creation, theme)),
+			loading: !(source.id in rows),
+		}));
+	});
 
 	/**
 	 * The mask of the pixels the stage thins out in at its bottom, its size and its height.
@@ -231,7 +237,7 @@ export class HomePage {
 	private readonly topCreation = signal<FeedCreation | null>(null);
 
 	/**
-	 * The theme of the app, which chooses the video of the top animation.
+	 * The theme of the app, which chooses the videos of the top animation and of the cards.
 	 */
 	private readonly theme = inject(ThemeService).theme;
 
@@ -377,7 +383,7 @@ export class HomePage {
 	private loadRow (source: SectionSource): void {
 		source.load(this.feed, { limit: ROW_LIMIT }).subscribe({
 			next: (creations) => {
-				this.rows.update((rows) => ({ ...rows, [source.id]: creations.map((creation) => this.toAnimation(creation)) }));
+				this.rows.update((rows) => ({ ...rows, [source.id]: creations }));
 				this.noteLikes(creations);
 			},
 			error: (error: HttpErrorResponse) => {
@@ -433,10 +439,9 @@ export class HomePage {
 	 * A creation of the feed as the card shows it. Its likes are the ones of other people, since the
 	 * card adds the user's own while they like it. There are no categories in the API yet, so that
 	 * gets a stand-in, and so does the thumbnail of a creation that has none (its `art`). Its video
-	 * is the one recorded over the background of `theme`: the dark one for the cards of the rows,
-	 * whose expanded card is a dark screen in both themes.
+	 * is the one recorded over the background of `theme`.
 	 */
-	private toAnimation (creation: FeedCreation, theme: Theme = 'dark'): CommunityAnimation {
+	private toAnimation (creation: FeedCreation, theme: Theme): CommunityAnimation {
 		const token = this.session.accessToken();
 
 		return {
