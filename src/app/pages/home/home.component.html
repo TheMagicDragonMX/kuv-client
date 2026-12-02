@@ -10,7 +10,7 @@
 		</div>
 
 		<!-- The top animation, big, with the mascot praising it on its right, above its details. Its bubble is one line, as wide as what it says. -->
-		<app-top-animation class="mb-4" [animation]="top()" [loading]="topLoading()" (viewed)="viewTop()">
+		<app-top-animation class="mb-4" [animation]="top()" [loading]="topLoading()" [liked]="topLiked()" (viewed)="viewTop()" (toggled)="likeTop()">
 			<app-mascot-says class="w-fit max-w-full" size="small" [mood]="mood()">
 				<p class="truncate text-[0.95rem] leading-snug font-bold">{{ greeting() }}</p>
 			</app-mascot-says>

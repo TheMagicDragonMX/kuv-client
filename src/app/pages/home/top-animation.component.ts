@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, outp
 import { AvatarComponent } from '../../components/avatar/avatar.component';
 import { PixelLoaderComponent } from '../../components/pixel-loader/pixel-loader.component';
 import { PlayWhenVisibleDirective } from '../../components/play-when-visible.directive';
-import { LED_CLASS, LED_OFF } from './animation-card.component';
-import { ART_SIDE, CommunityAnimation, Dot, artOf } from './home-data';
+import { HEART, LED_CLASS, LED_OFF } from './animation-card.component';
+import { ART_SIDE, CommunityAnimation, Dot, artOf, formatLikes } from './home-data';
 
 /**
  * Milliseconds between the LEDs of two neighbouring diagonals in the wave that runs over the
@@ -16,7 +16,8 @@ const WAVE_STEP_MS = 90;
  * left, a big square card with the animation playing (its video while it is on screen; without one,
  * its drawing in LEDs with a wave of light over it). On the right, what goes inside the element
  * (the page puts the mascot there), and below it the name of the animation, its author, its
- * description and a button to see it. Pressing the card sees it too.
+ * description and a button to see it. Pressing the card sees it too, except on its like button, in
+ * the bottom right corner, which shows its likes and likes it or takes the like back.
  *
  * While the animation is being fetched the card and the text are blinking skeletons, like the
  * cards of the rows. When there is no top animation only what goes inside the element is shown.
@@ -35,32 +36,47 @@ const WAVE_STEP_MS = 90;
 					<div class="pixel-frame aspect-square w-full animate-skeleton-blink bg-led-panel [--frame-color:var(--login-card-line)] [--frame-size:4px] motion-reduce:animate-none"></div>
 				</div>
 			} @else if (animation()) {
-				<!-- The card is decoration that also opens the animation: the button on the right is what the keyboard and screen readers use. -->
+				<!-- Pressing the card opens the animation, but the button on the right is what the keyboard and screen readers use to open it: what the card shows is decoration, and only its like button is reached by them. -->
 				<div
 					class="group/top pixel-frame relative aspect-square w-full cursor-pointer overflow-hidden bg-led-panel transition-transform duration-150 ease-[steps(2)] [--frame-color:var(--login-card-line)] [--frame-extra:0_18px_36px_-12px_var(--login-drop)] [--frame-size:4px] hover:-translate-y-1 hover:[--frame-color:var(--accent)] motion-reduce:transition-none"
-					aria-hidden="true"
 					(click)="viewed.emit()"
 				>
-					@if (source(); as video) {
-						<video [appPlayWhenVisible]="video" class="block size-full object-cover" loop muted playsinline (loadeddata)="videoReady.set(true)" (error)="videoFailed.set(true)"></video>
+					<div class="contents" aria-hidden="true">
+						@if (source(); as video) {
+							<video [appPlayWhenVisible]="video" class="block size-full object-cover" loop muted playsinline (loadeddata)="videoReady.set(true)" (error)="videoFailed.set(true)"></video>
 
-						<!-- Pixels moving around until the first frame of the video is ready; then they fade out and stop. -->
-						<app-pixel-loader
-							class="absolute inset-0 bg-led-panel transition-[opacity,visibility] duration-300 ease-out motion-reduce:transition-none"
-							[class]="videoReady() ? 'invisible opacity-0 [&_*]:[animation-play-state:paused]' : 'visible opacity-100'"
-						/>
-					} @else {
-						<div class="grid size-full grid-cols-8 content-center gap-2 p-6 sm:gap-3 sm:p-8">
-							@for (dot of dots(); track $index) {
-								<div class="aspect-square rounded-full motion-safe:animate-led-wave" [class]="classOf(dot)" [style.animation-delay.ms]="waveDelay($index)"></div>
-							}
-						</div>
-					}
+							<!-- Pixels moving around until the first frame of the video is ready; then they fade out and stop. -->
+							<app-pixel-loader
+								class="absolute inset-0 bg-led-panel transition-[opacity,visibility] duration-300 ease-out motion-reduce:transition-none"
+								[class]="videoReady() ? 'invisible opacity-0 [&_*]:[animation-play-state:paused]' : 'visible opacity-100'"
+							/>
+						} @else {
+							<div class="grid size-full grid-cols-8 content-center gap-2 p-6 sm:gap-3 sm:p-8">
+								@for (dot of dots(); track $index) {
+									<div class="aspect-square rounded-full motion-safe:animate-led-wave" [class]="classOf(dot)" [style.animation-delay.ms]="waveDelay($index)"></div>
+								}
+							</div>
+						}
 
-					<span class="pixel-frame absolute top-3 left-3 inline-flex items-center gap-1.5 bg-black/60 px-2.5 py-1 font-display text-sm font-semibold text-led-yellow [--frame-color:color-mix(in_srgb,var(--color-led-yellow)_55%,transparent)] [--frame-size:2px]">
-						<svg viewBox="0 0 7 7" class="size-3" fill="currentColor" shape-rendering="crispEdges"><path d="M3 0h1v2H3z M0 2h7v1H0z M1 3h5v1H1z M2 4h3v1H2z M1 5h2v1H1z M4 5h2v1H4z M0 6h2v1H0z M5 6h2v1H5z" /></svg>
-						Destacada
-					</span>
+						<span class="pixel-frame absolute top-3 left-3 inline-flex items-center gap-1.5 bg-black/60 px-2.5 py-1 font-display text-sm font-semibold text-led-yellow [--frame-color:color-mix(in_srgb,var(--color-led-yellow)_55%,transparent)] [--frame-size:2px]">
+							<svg viewBox="0 0 7 7" class="size-3" fill="currentColor" shape-rendering="crispEdges"><path d="M3 0h1v2H3z M0 2h7v1H0z M1 3h5v1H1z M2 4h3v1H2z M1 5h2v1H1z M4 5h2v1H4z M0 6h2v1H0z M5 6h2v1H5z" /></svg>
+							Destacada
+						</span>
+					</div>
+
+					<!-- The likes, in the bottom right corner: a dark see-through box with a pixel border, which lights up pink while the user likes it. Pressing it does not open the animation. -->
+					<button
+						type="button"
+						class="pixel-frame absolute right-3 bottom-3 inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 px-3.5 font-bold transition duration-150 ease-[steps(2)] [--frame-size:3px] hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white focus-visible:outline-dashed motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+						[class]="liked() ? 'bg-led-pink/25 text-led-pink [--frame-color:color-mix(in_srgb,var(--color-led-pink)_60%,transparent)]' : 'bg-black/55 text-white/85 [--frame-color:rgba(255,255,255,0.25)] hover:bg-black/70 hover:text-white'"
+						[attr.aria-pressed]="liked()"
+						[attr.aria-label]="'Me gusta: ' + animation()?.title + ', ' + likes()"
+						[title]="liked() ? 'Te gusta' : 'Me gusta'"
+						(click)="$event.stopPropagation(); toggled.emit()"
+					>
+						<svg viewBox="0 0 7 6" class="h-[15px] w-[18px]" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="heart" /></svg>
+						{{ likes() }}
+					</button>
 				</div>
 			}
 
@@ -109,6 +125,26 @@ export class TopAnimationComponent {
 	 * The user asked to see the top animation.
 	 */
 	readonly viewed = output<void>();
+
+	/**
+	 * True when the user likes the top animation.
+	 */
+	readonly liked = input(false);
+
+	/**
+	 * The user pressed the like button.
+	 */
+	readonly toggled = output<void>();
+
+	/**
+	 * The heart of the like button, drawn in pixels.
+	 */
+	protected readonly heart = HEART;
+
+	/**
+	 * The likes as written on the button, counting the user's own.
+	 */
+	protected readonly likes = computed(() => formatLikes((this.animation()?.likes ?? 0) + (this.liked() ? 1 : 0)));
 
 	/**
 	 * Widths of the skeleton lines that stand for the text while it loads: the label, the name, the

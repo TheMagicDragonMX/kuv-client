@@ -255,6 +255,27 @@ describe('HomePage', () => {
 			expect(spy).toHaveBeenCalledTimes(2);
 		});
 
+		it('shows its likes in a button on the card that likes it without opening it', () => {
+			const { fixture, http, element } = createPage(CREATIONS, CREATIONS[0]);
+			const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+			const button = (): HTMLButtonElement => element.querySelector('app-top-animation .group\\/top button') as HTMLButtonElement;
+
+			expect(button().getAttribute('aria-pressed')).toBe('true');
+			expect(button().textContent?.trim()).toBe('4');
+
+			button().click();
+			fixture.detectChanges();
+			http.expectOne({ method: 'DELETE', url: `${environment.apiUrl}/creations/7/like` }).flush(null, { status: 204, statusText: 'No Content' });
+			fixture.detectChanges();
+
+			expect(button().getAttribute('aria-pressed')).toBe('false');
+			expect(button().textContent?.trim()).toBe('3');
+			expect(navigate).not.toHaveBeenCalled();
+
+			// The card of the same animation in the row follows the like.
+			expect(element.querySelector('app-animation-card button')?.getAttribute('aria-pressed')).toBe('false');
+		});
+
 		it('leaves only the mascot when it cannot be loaded', () => {
 			const { fixture, topRequest, element } = createPage();
 			const snackbar = TestBed.inject(SnackbarService);

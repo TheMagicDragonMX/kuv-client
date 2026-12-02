@@ -29,7 +29,7 @@ export const LED_OFF = 'bg-led-off';
  * The heart of the like button, drawn in pixels on a grid of 7 by 6 squares. It is always full:
  * gray when the animation is not liked and the color of the likes when it is.
  */
-const HEART = 'M1 0h2v1H1z M4 0h2v1H4z M0 1h7v1H0z M0 2h7v1H0z M1 3h5v1H1z M2 4h3v1H2z M3 5h1v1H3z';
+export const HEART = 'M1 0h2v1H1z M4 0h2v1H4z M0 1h7v1H0z M0 2h7v1H0z M1 3h5v1H1z M2 4h3v1H2z M3 5h1v1H3z';
 
 /**
  * The icons of the save and favorite buttons, drawn in pixels like the heart: the grid each is

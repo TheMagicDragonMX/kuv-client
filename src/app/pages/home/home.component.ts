@@ -63,6 +63,15 @@ export class HomePage {
 	protected readonly top = signal<CommunityAnimation | null>(null);
 
 	/**
+	 * True when the user likes the top animation.
+	 */
+	protected readonly topLiked = computed(() => {
+		const top = this.top();
+
+		return !!top && this.liked().has(top.id);
+	});
+
+	/**
 	 * True while the top animation is being fetched.
 	 */
 	protected readonly topLoading = signal(true);
@@ -222,6 +231,16 @@ export class HomePage {
 
 		if (top)
 			this.view(top.id);
+	}
+
+	/**
+	 * Likes the top animation, or takes the like back, like the heart of a card of the rows does.
+	 */
+	protected likeTop (): void {
+		const top = this.top();
+
+		if (top)
+			this.toggleLike(top.id);
 	}
 
 	/**
