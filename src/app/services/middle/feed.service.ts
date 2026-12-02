@@ -17,13 +17,29 @@ export class FeedService {
 	private readonly http = inject(FeedHttpService);
 
 	/**
+	 * The top creation, which the home page shows big above the categories, or null when there is
+	 * no public creation yet.
+	 */
+	topCreation (): Observable<FeedCreation | null> {
+		return this.http.topCreation().pipe(
+			map((creation) => creation ? this.withPhoto(creation) : null),
+		);
+	}
+
+	/**
 	 * The newest public creations, the most recent first.
 	 */
 	newCreations (params: FeedParams = {}): Observable<FeedCreation[]> {
 		return this.http.newCreations(params).pipe(
-			map((creations) => creations.map((creation) => creation.authorPhoto
-				? { ...creation, authorPhoto: `${environment.apiUrl}${creation.authorPhoto}` }
-				: creation)),
+			map((creations) => creations.map((creation) => this.withPhoto(creation))),
 		);
+	}
+
+	/**
+	 * A creation with the whole address of its author's picture, since the API answers with a path
+	 * on itself.
+	 */
+	private withPhoto (creation: FeedCreation): FeedCreation {
+		return creation.authorPhoto ? { ...creation, authorPhoto: `${environment.apiUrl}${creation.authorPhoto}` } : creation;
 	}
 }

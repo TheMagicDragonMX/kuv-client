@@ -14,6 +14,7 @@ import { PixelWipeService } from '../../services/pixel-wipe.service';
 import { SnackbarService } from '../../services/snackbar.service';
 import { AnimationRowComponent } from './animation-row.component';
 import { CommunityAnimation, EMPTY_SECTIONS, HomeSection, artFor } from './home-data';
+import { TopAnimationComponent } from './top-animation.component';
 
 /**
  * How many of the newest animations the home page asks for.
@@ -26,20 +27,31 @@ const NEW_LIMIT = 20;
 const MOOD_TIME = 1600;
 
 /**
- * The home page: the animations the community made for the cube, in rows to look through, and the
- * way to make one's own. The first row has the newest animations, which come from the API; the
- * other rows have no endpoint yet, so they are empty. It looks like the menus of the login: the
- * mascot greets the user from its bubble and reacts to what they do, the buttons have pixel borders
- * and every action has a sound.
+ * The home page: the animations the community made for the cube, and the way to make one's own.
+ * Below the title is the top animation, big, with the mascot next to it; below that, rows to look
+ * through. The first row has the newest animations, which come from the API; the other rows have
+ * no endpoint yet, so they are empty. It looks like the menus of the login: the mascot greets the
+ * user from its bubble and reacts to what they do, the buttons have pixel borders and every action
+ * has a sound.
  */
 @Component({
 	selector: 'app-home',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [ AnimationRowComponent, MascotSaysComponent, WipeLinkDirective ],
+	imports: [ AnimationRowComponent, MascotSaysComponent, TopAnimationComponent, WipeLinkDirective ],
 	templateUrl: './home.component.html',
 })
 export class HomePage {
+	/**
+	 * The top animation, shown big above the rows, or null when there is none.
+	 */
+	protected readonly top = signal<CommunityAnimation | null>(null);
+
+	/**
+	 * True while the top animation is being fetched.
+	 */
+	protected readonly topLoading = signal(true);
+
 	/**
 	 * The newest animations, or null while they are being fetched.
 	 */
@@ -128,10 +140,24 @@ export class HomePage {
 	private calming: ReturnType<typeof setTimeout> | undefined;
 
 	/**
-	 * Asks for the newest animations, and clears the timer of the mascot when the page goes away.
+	 * Asks for the top animation and the newest ones, and clears the timer of the mascot when the
+	 * page goes away.
 	 */
 	constructor () {
 		inject(DestroyRef).onDestroy(() => clearTimeout(this.calming));
+
+		this.feed.topCreation().subscribe({
+			next: (creation) => {
+				this.top.set(creation ? this.toAnimation(creation) : null);
+				this.topLoading.set(false);
+			},
+			error: (error: HttpErrorResponse) => {
+				this.topLoading.set(false);
+				this.snackbar.show(0 === error.status
+					? 'No se pudo conectar para cargar la animación destacada.'
+					: 'No se pudo cargar la animación destacada.');
+			},
+		});
 
 		this.feed.newCreations({ limit: NEW_LIMIT }).subscribe({
 			next: (creations) => this.newest.set(creations.map((creation) => this.toAnimation(creation))),
@@ -151,6 +177,16 @@ export class HomePage {
 	protected view (id: string): void {
 		this.sound.move();
 		void this.wipe.run(() => this.router.navigate([ '/animation', id ]));
+	}
+
+	/**
+	 * Goes to the detail and visualizer page of the top animation, like a card of the rows does.
+	 */
+	protected viewTop (): void {
+		const top = this.top();
+
+		if (top)
+			this.view(top.id);
 	}
 
 	/**
@@ -200,6 +236,7 @@ export class HomePage {
 		return {
 			id: String(creation.id),
 			title: creation.title,
+			description: creation.description,
 			author: creation.authorUsername,
 			authorPhoto: creation.authorPhoto,
 			/**

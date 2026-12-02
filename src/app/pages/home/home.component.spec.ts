@@ -14,15 +14,17 @@ import { HomePage } from './home.component';
  * Two creations as the API answers them: the first has a video and an author with a picture.
  */
 const CREATIONS: FeedCreation[] = [
-	{ id: 7, title: 'Corazón que late', authorId: 1, authorUsername: 'lunapixel', authorPhoto: '/users/1/photo?v=1', hasVideo: true, createdAt: '2026-10-28T10:00:00Z' },
-	{ id: 6, title: 'Lluvia de LEDs', authorId: 2, authorUsername: 'toño_dev', authorPhoto: null, hasVideo: false, createdAt: '2026-10-27T10:00:00Z' },
+	{ id: 7, title: 'Corazón que late', description: 'Un corazón rosa que late en cada cara.', authorId: 1, authorUsername: 'lunapixel', authorPhoto: '/users/1/photo?v=1', hasVideo: true, createdAt: '2026-10-28T10:00:00Z' },
+	{ id: 6, title: 'Lluvia de LEDs', description: null, authorId: 2, authorUsername: 'toño_dev', authorPhoto: null, hasVideo: false, createdAt: '2026-10-27T10:00:00Z' },
 ];
 
 /**
  * Creates the page, and answers the request for the newest animations with the creations (or does
- * not answer it when none are given).
+ * not answer it when none are given). The request for the top animation is answered with `top`
+ * (null is the API's 204), or with nothing when the newest are answered and `top` is not given; it
+ * is left pending otherwise.
  */
-function createPage (creations?: FeedCreation[]) {
+function createPage (creations?: FeedCreation[], top?: FeedCreation | null) {
 	TestBed.configureTestingModule({ providers: [ provideRouter([]), provideHttpClient(), provideHttpClientTesting() ] });
 
 	const fixture = TestBed.createComponent(HomePage);
@@ -30,13 +32,19 @@ function createPage (creations?: FeedCreation[]) {
 	fixture.detectChanges();
 
 	const request = http.expectOne((candidate) => candidate.url === `${environment.apiUrl}/feed/new`);
+	const topRequest = http.expectOne((candidate) => candidate.url === `${environment.apiUrl}/feed/top`);
+
+	if (undefined !== top || creations) {
+		topRequest.flush(top ?? null, top ? {} : { status: 204, statusText: 'No Content' });
+		fixture.detectChanges();
+	}
 
 	if (creations) {
 		request.flush(creations);
 		fixture.detectChanges();
 	}
 
-	return { fixture, http, request, element: fixture.nativeElement as HTMLElement };
+	return { fixture, http, request, topRequest, element: fixture.nativeElement as HTMLElement };
 }
 
 describe('HomePage', () => {
@@ -161,5 +169,71 @@ describe('HomePage', () => {
 			fixture.detectChanges();
 			expect(button(name).getAttribute('aria-pressed'), name).toBe('false');
 		}
+	});
+
+	describe('the top animation', () => {
+		it('shows skeletons while it loads, and then the animation big, with its author, its description and the mascot next to it', () => {
+			const { fixture, topRequest, element } = createPage();
+			const top = (): HTMLElement => element.querySelector('app-top-animation') as HTMLElement;
+
+			expect(top().querySelector('[role="status"]')?.textContent).toContain('Cargando');
+			expect(top().querySelector('app-mascot-says')).not.toBeNull();
+
+			topRequest.flush(CREATIONS[0]);
+			fixture.detectChanges();
+
+			expect(top().querySelector('[role="status"]')).toBeNull();
+			expect(top().querySelector('h2')?.textContent).toContain('Corazón que late');
+			expect(top().textContent).toContain('lunapixel');
+			expect(top().textContent).toContain('Un corazón rosa que late en cada cara.');
+			expect(top().querySelector('video')?.getAttribute('src')).toContain('/creations/7/video');
+			expect(top().querySelector('app-mascot-says')).not.toBeNull();
+		});
+
+		it('says when its author wrote no description, and draws its LEDs when it has no video', () => {
+			const { element } = createPage(CREATIONS, CREATIONS[1]);
+			const top = element.querySelector('app-top-animation') as HTMLElement;
+
+			expect(top.textContent).toContain('no escribió una descripción');
+			expect(top.querySelector('video')).toBeNull();
+			expect(top.querySelectorAll('.group\\/top .rounded-full')).toHaveLength(64);
+		});
+
+		it('goes to the animation details page from its button and from its card', () => {
+			const { element } = createPage(CREATIONS, CREATIONS[0]);
+			const spy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+			const top = element.querySelector('app-top-animation') as HTMLElement;
+			const button = [ ...top.querySelectorAll('button') ].find((candidate) => candidate.textContent?.includes('Ver animación')) as HTMLButtonElement;
+
+			button.click();
+			expect(spy).toHaveBeenLastCalledWith([ '/animation', '7' ]);
+
+			(top.querySelector('.group\\/top') as HTMLElement).click();
+			expect(spy).toHaveBeenCalledTimes(2);
+		});
+
+		it('leaves only the mascot when it cannot be loaded', () => {
+			const { fixture, topRequest, element } = createPage();
+			const snackbar = TestBed.inject(SnackbarService);
+
+			topRequest.flush(null, { status: 500, statusText: 'Server Error' });
+			fixture.detectChanges();
+
+			const top = element.querySelector('app-top-animation') as HTMLElement;
+
+			expect(snackbar.messages()[0]?.text).toContain('animación destacada');
+			expect(top.querySelector('h2')).toBeNull();
+			expect(top.querySelector('[role="status"]')).toBeNull();
+			expect(top.querySelector('app-mascot-says')).not.toBeNull();
+			snackbar.clear();
+		});
+
+		it('shows no animation when the API has none (204)', () => {
+			const { element } = createPage(CREATIONS, null);
+			const top = element.querySelector('app-top-animation') as HTMLElement;
+
+			expect(top.querySelector('h2')).toBeNull();
+			expect(top.querySelector('app-mascot-says')).not.toBeNull();
+		});
 	});
 });

@@ -13,6 +13,11 @@ export type FeedCreation = {
 	title: string;
 
 	/**
+	 * What the author wrote about it, or null when they wrote nothing.
+	 */
+	description: string | null;
+
+	/**
 	 * Identifies the user who made it.
 	 */
 	authorId: number;

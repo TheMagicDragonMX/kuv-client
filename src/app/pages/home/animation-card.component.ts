@@ -9,7 +9,7 @@ import { ART_SIDE, CommunityAnimation, Dot, LedColor, artOf, formatDate, formatL
  * The classes of an LED of each color: the color, and a glow of the same color. They are written
  * in full so Tailwind finds them.
  */
-const LED_CLASS: Record<LedColor, string> = {
+export const LED_CLASS: Record<LedColor, string> = {
 	red: 'bg-led-red shadow-[0_0_6px_color-mix(in_srgb,var(--color-led-red)_60%,transparent)]',
 	orange: 'bg-led-orange shadow-[0_0_6px_color-mix(in_srgb,var(--color-led-orange)_60%,transparent)]',
 	yellow: 'bg-led-yellow shadow-[0_0_6px_color-mix(in_srgb,var(--color-led-yellow)_60%,transparent)]',
@@ -23,7 +23,7 @@ const LED_CLASS: Record<LedColor, string> = {
 /**
  * The class of an LED that is off.
  */
-const LED_OFF = 'bg-led-off';
+export const LED_OFF = 'bg-led-off';
 
 /**
  * The heart of the like button, drawn in pixels on a grid of 7 by 6 squares. It is always full:

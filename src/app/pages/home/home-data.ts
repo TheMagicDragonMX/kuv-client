@@ -36,6 +36,11 @@ export type CommunityAnimation = {
 	title: string;
 
 	/**
+	 * What its author wrote about it, or nothing when they wrote nothing.
+	 */
+	description?: string | null;
+
+	/**
 	 * Who made it: their username, without an @.
 	 */
 	author: string;
