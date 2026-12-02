@@ -1,9 +1,9 @@
 <section class="flex h-full flex-col gap-3" aria-label="Blocks">
 	<div class="flex items-center justify-between gap-2">
-		<h2 class="text-[0.7rem] font-bold tracking-[0.08em] text-slate-400 uppercase">Blocks</h2>
+		<h2 class="pixel-outline font-display text-xl font-semibold [--outline-color:var(--login-outline)] [--outline-extra:2px_2px_0_var(--login-outline)]">Blocks</h2>
 		<select
 			#exampleSelect
-			class="rounded-[0.7rem] border border-slate-400/20 bg-slate-900/90 px-3 py-1.5 text-[0.76rem] text-slate-50"
+			class="pixel-frame pixel-field px-3 py-1.5 text-sm"
 			aria-label="Load an example"
 			(change)="load(exampleSelect.value); exampleSelect.value = ''"
 		>
@@ -26,12 +26,12 @@
 						<span class="mx-auto h-3 w-px bg-slate-400/30" aria-hidden="true"></span>
 					}
 
-					<article class="rounded-2xl border border-l-4 border-slate-400/25 bg-slate-400/10 p-3" [class]="accent(spec.category)" [attr.aria-label]="spec.label">
+					<article class="pixel-frame pixel-card border-l-4 p-3" [class]="accent(spec.category)" [attr.aria-label]="spec.label">
 						<header class="flex items-center gap-1">
-							<h3 class="flex-1 text-[0.76rem] font-bold tracking-[0.04em] text-slate-100 uppercase">{{ spec.label }}</h3>
-							<button type="button" class="cursor-pointer rounded-full px-2 py-1 text-[0.76rem] text-slate-300 hover:bg-slate-400/15 disabled:cursor-default disabled:opacity-30" aria-label="Move up" [disabled]="index === 0" (click)="move(block.id, -1)">↑</button>
-							<button type="button" class="cursor-pointer rounded-full px-2 py-1 text-[0.76rem] text-slate-300 hover:bg-slate-400/15 disabled:cursor-default disabled:opacity-30" aria-label="Move down" [disabled]="last" (click)="move(block.id, 1)">↓</button>
-							<button type="button" class="cursor-pointer rounded-full px-2 py-1 text-[0.76rem] text-slate-300 hover:bg-slate-400/15" aria-label="Remove block" (click)="remove(block.id)">✕</button>
+							<h3 class="flex-1 font-display text-base font-semibold">{{ spec.label }}</h3>
+							<button type="button" class="pixel-frame pixel-quiet grid size-8 place-items-center [--frame-size:2px]" aria-label="Move up" [disabled]="index === 0" (click)="move(block.id, -1)"><app-pixel-icon name="up" class="h-2.5 w-3.5" /></button>
+							<button type="button" class="pixel-frame pixel-quiet grid size-8 place-items-center [--frame-size:2px]" aria-label="Move down" [disabled]="last" (click)="move(block.id, 1)"><app-pixel-icon name="down" class="h-2.5 w-3.5" /></button>
+							<button type="button" class="pixel-frame pixel-quiet grid size-8 place-items-center [--frame-size:2px]" aria-label="Remove block" (click)="remove(block.id)"><app-pixel-icon name="close" class="size-3" /></button>
 						</header>
 
 						@if (spec.fields.length > 0) {
@@ -40,20 +40,18 @@
 								<div class="flex flex-col gap-1">
 									@switch (field.kind) {
 										@case ('faces') {
-											<span class="text-[0.7rem] font-bold tracking-[0.08em] text-slate-400 uppercase">{{ field.label }}</span>
+											<span class="font-display text-sm font-semibold text-slate-300">{{ field.label }}</span>
 											<div class="flex flex-wrap gap-1.5">
 												<button
 													type="button"
-													class="cursor-pointer rounded-full border px-3 py-1 text-[0.7rem] font-semibold uppercase transition duration-150"
-													[class]="allFaces(block, field.key) ? 'border-slate-300/40 bg-slate-400/20 text-slate-50' : 'border-slate-400/25 text-slate-300 hover:bg-slate-400/10'"
+													class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold"
 													[attr.aria-pressed]="allFaces(block, field.key)"
 													(click)="toggleAllFaces(block, field.key)"
 												>All</button>
 												@for (face of faces; track face.name) {
 													<button
 														type="button"
-														class="cursor-pointer rounded-full border px-3 py-1 text-[0.7rem] font-semibold uppercase transition duration-150"
-														[class]="hasFace(block, field.key, face.name) ? 'border-slate-300/40 bg-slate-400/20 text-slate-50' : 'border-slate-400/25 text-slate-300 hover:bg-slate-400/10'"
+														class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold"
 														[attr.aria-pressed]="hasFace(block, field.key, face.name)"
 														(click)="toggleFace(block, field.key, face.name)"
 													>{{ face.label }}</button>
@@ -61,28 +59,28 @@
 											</div>
 										}
 										@case ('image') {
-											<span class="text-[0.7rem] font-bold tracking-[0.08em] text-slate-400 uppercase">{{ field.label }}</span>
+											<span class="font-display text-sm font-semibold text-slate-300">{{ field.label }}</span>
 											@let pixels = block.values[field.key];
 											@if (pixels) {
 												<div class="flex items-center gap-3">
-													<app-pixel-preview class="size-20 shrink-0 rounded-xl border border-slate-400/25" [pixels]="$any(pixels)" label="The image of this block, 64 by 64 pixels" />
-													<button type="button" class="cursor-pointer rounded-full border border-slate-400/25 px-3 py-1.5 text-[0.7rem] font-semibold text-slate-300 uppercase hover:bg-slate-400/10" (click)="openImage(block.id, field.key)">Change image</button>
+													<app-pixel-preview class="size-20 shrink-0 pixel-frame [--frame-color:var(--login-card-line)] [--frame-size:2px]" [pixels]="$any(pixels)" label="The image of this block, 64 by 64 pixels" />
+													<button type="button" class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold" (click)="openImage(block.id, field.key)">Change image</button>
 												</div>
 											} @else {
-												<button type="button" class="flex size-20 cursor-pointer items-center justify-center rounded-xl border border-dashed border-slate-400/40 px-2 text-center text-[0.7rem] font-semibold text-slate-300 uppercase hover:bg-slate-400/10" (click)="openImage(block.id, field.key)">Choose image</button>
+												<button type="button" class="pixel-frame pixel-quiet flex size-20 items-center justify-center px-2 text-center font-display text-sm font-semibold" (click)="openImage(block.id, field.key)">Choose image</button>
 											}
 										}
 										@default {
-											<label class="flex items-center gap-3 text-[0.7rem] font-bold tracking-[0.08em] text-slate-400 uppercase">
+											<label class="flex items-center gap-3 font-display text-sm font-semibold text-slate-300">
 												<span class="w-20 shrink-0">{{ field.label }}</span>
 												@switch (field.kind) {
 													@case ('color') {
-														<input type="color" class="h-8 w-14 cursor-pointer rounded-lg border border-slate-400/25 bg-transparent" [value]="block.values[field.key]" (input)="setValue(block.id, field.key, $any($event.target).value)" />
+														<input type="color" class="pixel-frame pixel-field h-8 w-14 cursor-pointer p-0.5" [value]="block.values[field.key]" (input)="setValue(block.id, field.key, $any($event.target).value)" />
 													}
 													@case ('number') {
 														<input
 															type="number"
-															class="w-24 rounded-lg border border-slate-400/20 bg-slate-900/90 px-2 py-1 text-[0.76rem] font-normal text-slate-50 normal-case"
+															class="pixel-frame pixel-field w-24 px-2 py-1 text-sm normal-case"
 															[attr.min]="field.min"
 															[attr.step]="field.step ?? 1"
 															[value]="block.values[field.key]"
@@ -90,24 +88,24 @@
 														/>
 													}
 													@case ('text') {
-														<input type="text" class="min-w-0 flex-1 rounded-lg border border-slate-400/20 bg-slate-900/90 px-2 py-1 text-[0.76rem] font-normal text-slate-50 normal-case" [value]="block.values[field.key]" (input)="setValue(block.id, field.key, $any($event.target).value)" />
+														<input type="text" class="pixel-frame pixel-field min-w-0 flex-1 px-2 py-1 text-sm normal-case" [value]="block.values[field.key]" (input)="setValue(block.id, field.key, $any($event.target).value)" />
 													}
 													@case ('face') {
-														<select class="rounded-lg border border-slate-400/20 bg-slate-900/90 px-2 py-1 text-[0.76rem] font-normal text-slate-50 normal-case" (change)="setValue(block.id, field.key, $any($event.target).value)">
+														<select class="pixel-frame pixel-field px-2 py-1 text-sm normal-case" (change)="setValue(block.id, field.key, $any($event.target).value)">
 															@for (face of faces; track face.name) {
 																<option [value]="face.name" [selected]="block.values[field.key] === face.name">{{ face.label }}</option>
 															}
 														</select>
 													}
 													@case ('choice') {
-														<select class="rounded-lg border border-slate-400/20 bg-slate-900/90 px-2 py-1 text-[0.76rem] font-normal text-slate-50 normal-case" (change)="setValue(block.id, field.key, $any($event.target).value)">
+														<select class="pixel-frame pixel-field px-2 py-1 text-sm normal-case" (change)="setValue(block.id, field.key, $any($event.target).value)">
 															@for (option of $any(field).options; track option.value) {
 																<option [value]="option.value" [selected]="block.values[field.key] === option.value">{{ option.label }}</option>
 															}
 														</select>
 													}
 													@case ('background') {
-													<select class="rounded-lg border border-slate-400/20 bg-slate-900/90 px-2 py-1 text-[0.76rem] font-normal text-slate-50 normal-case" (change)="setValue(block.id, field.key, $any($event.target).value)">
+													<select class="pixel-frame pixel-field px-2 py-1 text-sm normal-case" (change)="setValue(block.id, field.key, $any($event.target).value)">
 														<option value="" [selected]="!backgrounds().includes($any(block.values[field.key]))" disabled>Choose…</option>
 														@for (name of backgrounds(); track name) {
 															<option [value]="name" [selected]="block.values[field.key] === name">{{ name }}</option>
@@ -115,7 +113,7 @@
 													</select>
 												}
 												@case ('costume') {
-													<select class="rounded-lg border border-slate-400/20 bg-slate-900/90 px-2 py-1 text-[0.76rem] font-normal text-slate-50 normal-case" (change)="setValue(block.id, field.key, $any($event.target).value)">
+													<select class="pixel-frame pixel-field px-2 py-1 text-sm normal-case" (change)="setValue(block.id, field.key, $any($event.target).value)">
 														<option value="" [selected]="!costumesOf(block.values['target']).includes($any(block.values[field.key]))" disabled>Choose…</option>
 														@for (name of costumesOf(block.values['target']); track name) {
 															<option [value]="name" [selected]="block.values[field.key] === name">{{ name }}</option>
@@ -123,7 +121,7 @@
 													</select>
 												}
 												@case ('object') {
-														<select class="rounded-lg border border-slate-400/20 bg-slate-900/90 px-2 py-1 text-[0.76rem] font-normal text-slate-50 normal-case" (change)="setValue(block.id, field.key, $any($event.target).value)">
+														<select class="pixel-frame pixel-field px-2 py-1 text-sm normal-case" (change)="setValue(block.id, field.key, $any($event.target).value)">
 															<option value="" [selected]="!names().includes($any(block.values[field.key]))" disabled>Choose…</option>
 															@for (name of names(); track name) {
 																<option [value]="name" [selected]="block.values[field.key] === name">{{ name }}</option>
@@ -140,13 +138,13 @@
 						}
 
 						@if (block.body) {
-							<div class="mt-3 rounded-xl border border-slate-400/20 bg-slate-900/40 p-2">
+							<div class="pixel-frame pixel-card mt-3 p-2">
 								<ng-container *ngTemplateOutlet="stack; context: { $implicit: block.body, container: block.id }" />
 							</div>
 						}
 
 						@if (issue) {
-							<p class="mt-3 text-[0.7rem] text-rose-200" role="alert">{{ issue }}</p>
+							<p class="mt-3 text-xs text-(--login-error)" role="alert">{{ issue }}</p>
 						}
 					</article>
 				</li>
@@ -157,54 +155,54 @@
 			<span class="mx-auto block h-3 w-px bg-slate-400/30" aria-hidden="true"></span>
 		}
 
-		<button type="button" class="mx-auto flex size-12 cursor-pointer items-center justify-center rounded-2xl border border-dashed border-slate-400/40 text-2xl text-slate-300 transition duration-150 hover:bg-slate-400/15" aria-label="Add a block" (click)="openPicker(container)">+</button>
+		<button type="button" class="pixel-frame pixel-quiet mx-auto grid size-10 place-items-center" aria-label="Add a block" (click)="openPicker(container)"><app-pixel-icon name="plus" class="size-4" /></button>
 	</ng-template>
 
 	<!-- The container: one card for each script. -->
-	<div class="min-h-0 flex-1 overflow-y-auto rounded-[0.9rem] border border-slate-400/20 bg-slate-900/60 p-3">
+	<div class="pixel-frame pixel-card min-h-0 flex-1 overflow-y-auto p-3">
 		<div class="flex flex-col gap-4">
 			@for (script of workspace().scripts; track script.id; let index = $index; let last = $last) {
 				@let issue = problems().get(script.id);
 
-				<section class="rounded-2xl border border-slate-400/25 bg-slate-400/5 p-3" aria-label="Script">
+				<section class="pixel-frame pixel-card p-3" aria-label="Script">
 					<header class="mb-3 flex flex-wrap items-center gap-2">
-						<span class="text-[0.7rem] font-bold tracking-[0.08em] text-slate-400 uppercase">When</span>
-						<select class="rounded-lg border border-slate-400/20 bg-slate-900/90 px-2 py-1 text-[0.76rem] text-slate-50" aria-label="When the script runs" (change)="setEvent(script, $any($event.target).value)">
+						<span class="font-display text-sm font-semibold text-slate-300">When</span>
+						<select class="pixel-frame pixel-field px-2 py-1 text-sm" aria-label="When the script runs" (change)="setEvent(script, $any($event.target).value)">
 							<option value="start" [selected]="script.trigger.type === 'start'">the program starts</option>
 							<option value="every" [selected]="script.trigger.type === 'every'">every…</option>
 						</select>
 						@if (script.trigger.type === 'every') {
-							<input type="number" min="0" step="0.1" class="w-20 rounded-lg border border-slate-400/20 bg-slate-900/90 px-2 py-1 text-[0.76rem] text-slate-50" aria-label="Seconds between runs" [value]="script.trigger.seconds" (input)="setEvery(script, $any($event.target).valueAsNumber)" />
-							<span class="text-[0.76rem] text-slate-300">seconds</span>
+							<input type="number" min="0" step="0.1" class="pixel-frame pixel-field w-20 px-2 py-1 text-sm" aria-label="Seconds between runs" [value]="script.trigger.seconds" (input)="setEvery(script, $any($event.target).valueAsNumber)" />
+							<span class="text-sm text-slate-300">seconds</span>
 						}
 						<span class="flex-1"></span>
-						<button type="button" class="cursor-pointer rounded-full px-2 py-1 text-[0.76rem] text-slate-300 hover:bg-slate-400/15 disabled:cursor-default disabled:opacity-30" aria-label="Move script up" [disabled]="index === 0" (click)="move(script.id, -1)">↑</button>
-						<button type="button" class="cursor-pointer rounded-full px-2 py-1 text-[0.76rem] text-slate-300 hover:bg-slate-400/15 disabled:cursor-default disabled:opacity-30" aria-label="Move script down" [disabled]="last" (click)="move(script.id, 1)">↓</button>
-						<button type="button" class="cursor-pointer rounded-full px-2 py-1 text-[0.76rem] text-slate-300 hover:bg-slate-400/15" aria-label="Remove script" (click)="remove(script.id)">✕</button>
+						<button type="button" class="pixel-frame pixel-quiet grid size-8 place-items-center [--frame-size:2px]" aria-label="Move script up" [disabled]="index === 0" (click)="move(script.id, -1)"><app-pixel-icon name="up" class="h-2.5 w-3.5" /></button>
+						<button type="button" class="pixel-frame pixel-quiet grid size-8 place-items-center [--frame-size:2px]" aria-label="Move script down" [disabled]="last" (click)="move(script.id, 1)"><app-pixel-icon name="down" class="h-2.5 w-3.5" /></button>
+						<button type="button" class="pixel-frame pixel-quiet grid size-8 place-items-center [--frame-size:2px]" aria-label="Remove script" (click)="remove(script.id)"><app-pixel-icon name="close" class="size-3" /></button>
 					</header>
 
 					@if (issue) {
-						<p class="mb-3 text-[0.7rem] text-rose-200" role="alert">{{ issue }}</p>
+						<p class="mb-3 text-xs text-(--login-error)" role="alert">{{ issue }}</p>
 					}
 
 					<ng-container *ngTemplateOutlet="stack; context: { $implicit: script.blocks, container: script.id }" />
 				</section>
 			} @empty {
-				<p class="px-2 py-6 text-center text-[0.76rem] text-slate-400">No scripts yet. Add one to start.</p>
+				<p class="px-2 py-6 text-center text-sm text-slate-400">No scripts yet. Add one to start.</p>
 			}
 
-			<button type="button" class="mx-auto cursor-pointer rounded-full border border-dashed border-slate-400/40 px-4 py-2 text-[0.7rem] font-semibold text-slate-300 uppercase hover:bg-slate-400/15" (click)="addScript()">Add script</button>
+			<button type="button" class="pixel-frame pixel-quiet mx-auto px-4 py-2 font-display text-sm font-semibold" (click)="addScript()">Add script</button>
 
-			<details class="rounded-2xl border border-slate-400/20 p-3 text-[0.76rem] text-slate-300">
-				<summary class="cursor-pointer text-[0.7rem] font-bold tracking-[0.08em] text-slate-400 uppercase">Program settings</summary>
+			<details class="pixel-frame pixel-card p-3 text-sm text-slate-300">
+				<summary class="cursor-pointer font-display text-sm font-semibold text-slate-300">Program settings</summary>
 				<div class="mt-3 flex flex-col gap-3">
-					<label class="flex items-center gap-3 text-[0.7rem] font-bold tracking-[0.08em] text-slate-400 uppercase">
+					<label class="flex items-center gap-3 font-display text-sm font-semibold text-slate-300">
 						<span class="w-20 shrink-0">Floor</span>
-						<input type="number" step="1" placeholder="Default" class="w-24 rounded-lg border border-slate-400/20 bg-slate-900/90 px-2 py-1 text-[0.76rem] font-normal text-slate-50 normal-case" [value]="workspace().config.floor ?? ''" (input)="setFloor($any($event.target).valueAsNumber)" />
+						<input type="number" step="1" placeholder="Default" class="pixel-frame pixel-field w-24 px-2 py-1 text-sm normal-case" [value]="workspace().config.floor ?? ''" (input)="setFloor($any($event.target).valueAsNumber)" />
 					</label>
-					<label class="flex items-center gap-3 text-[0.7rem] font-bold tracking-[0.08em] text-slate-400 uppercase">
+					<label class="flex items-center gap-3 font-display text-sm font-semibold text-slate-300">
 						<span class="w-20 shrink-0">Top anchor</span>
-						<select class="rounded-lg border border-slate-400/20 bg-slate-900/90 px-2 py-1 text-[0.76rem] font-normal text-slate-50 normal-case" (change)="setTopAnchor($any($event.target).value)">
+						<select class="pixel-frame pixel-field px-2 py-1 text-sm normal-case" (change)="setTopAnchor($any($event.target).value)">
 							<option value="" [selected]="!workspace().config.topAnchor">Default</option>
 							@for (side of sides; track side) {
 								<option [value]="side" [selected]="workspace().config.topAnchor === side">{{ side }}</option>
@@ -217,34 +215,34 @@
 	</div>
 
 	@if (problem(); as message) {
-		<p class="rounded-lg border border-rose-400/30 bg-rose-950/40 px-3 py-2 text-[0.76rem] text-rose-200" role="alert">{{ message }}</p>
+		<p class="pixel-frame bg-(--login-error-bg) [--frame-color:var(--login-error)] [--frame-size:2px] px-3 py-2 text-sm text-(--login-error)" role="alert">{{ message }}</p>
 	} @else if (!ready() && problems().size > 0) {
-		<p class="text-[0.76rem] text-slate-400">Finish the blocks marked in red to run them.</p>
+		<p class="text-sm text-slate-400">Finish the blocks marked in red to run them.</p>
 	}
 
 	<div class="flex gap-2">
-		<button type="button" class="flex-1 cursor-pointer rounded-full bg-[linear-gradient(135deg,#f9a8d4,#a5b4fc,#86efac)] px-4 py-2 text-[0.76rem] font-bold tracking-[0.04em] text-[#0f172a] uppercase disabled:cursor-default disabled:opacity-40" [disabled]="!ready()" (click)="play()">Run</button>
-		<button type="button" class="cursor-pointer rounded-full border border-slate-400/25 px-4 py-2 text-[0.76rem] font-semibold text-slate-300 uppercase hover:bg-slate-400/10 disabled:cursor-default disabled:opacity-40" [disabled]="!running()" (click)="stop.emit()">Stop</button>
-		<button type="button" class="cursor-pointer rounded-full border border-slate-400/25 px-4 py-2 text-[0.76rem] font-semibold text-slate-300 uppercase hover:bg-slate-400/10" (click)="reset.emit()">Reset</button>
+		<button type="button" class="pixel-frame pixel-button inline-flex h-10 cursor-pointer items-center justify-center px-4 font-display text-base font-bold flex-1 disabled:cursor-default disabled:opacity-40" [disabled]="!ready()" (click)="play()">Run</button>
+		<button type="button" class="pixel-frame pixel-quiet h-10 px-4 font-display text-base font-semibold" [disabled]="!running()" (click)="stop.emit()">Stop</button>
+		<button type="button" class="pixel-frame pixel-quiet h-10 px-4 font-display text-base font-semibold" (click)="reset.emit()">Reset</button>
 	</div>
 </section>
 
 <!-- The popup with the blocks that can be added. -->
-<dialog #picker class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-[22px] border border-slate-400/25 bg-slate-900 p-0 text-slate-100 shadow-[0_20px_50px_var(--shadow)] backdrop:bg-black/50" aria-labelledby="picker-title" (click)="$event.target === picker && picker.close()">
+<dialog #picker class="m-auto w-[min(26rem,calc(100vw-2rem))] pixel-frame bg-(--surface) p-0 text-slate-100 backdrop-blur-xl [--frame-color:var(--login-card-line)] [--frame-extra:0_24px_48px_-12px_var(--login-drop)] [--frame-size:3px] backdrop:bg-black/60 backdrop:backdrop-blur-sm" aria-labelledby="picker-title" (click)="$event.target === picker && picker.close()">
 	<div class="flex max-h-[80vh] flex-col gap-4 overflow-y-auto p-4">
 		<div class="flex items-center justify-between">
-			<h2 id="picker-title" class="text-[0.7rem] font-bold tracking-[0.08em] text-slate-400 uppercase">Add a block</h2>
-			<button type="button" class="cursor-pointer rounded-full px-2 py-1 text-[0.76rem] text-slate-300 hover:bg-slate-400/15" aria-label="Close" (click)="picker.close()">✕</button>
+			<h2 id="picker-title" class="pixel-outline font-display text-xl font-semibold [--outline-color:var(--login-outline)] [--outline-extra:2px_2px_0_var(--login-outline)]">Add a block</h2>
+			<button type="button" class="pixel-frame pixel-quiet grid size-8 place-items-center [--frame-size:2px]" aria-label="Close" (click)="picker.close()"><app-pixel-icon name="close" class="size-3" /></button>
 		</div>
 
 		@for (category of categories; track category.name) {
 			<div class="flex flex-col gap-2">
-				<h3 class="text-[0.7rem] font-bold tracking-[0.08em] text-slate-400 uppercase">{{ category.name }}</h3>
+				<h3 class="font-display text-sm font-semibold text-slate-300">{{ category.name }}</h3>
 				<div class="grid grid-cols-2 gap-2">
 					@for (spec of category.blocks; track spec.type) {
-						<button type="button" class="flex cursor-pointer flex-col gap-1 rounded-2xl border border-l-4 border-slate-400/25 bg-slate-400/10 p-3 text-left transition duration-150 hover:bg-slate-400/20" [class]="category.accent" (click)="add(spec.type)">
-							<span class="text-[0.76rem] font-bold text-slate-100">{{ spec.label }}</span>
-							<span class="text-[0.7rem] leading-snug text-slate-400">{{ spec.description }}</span>
+						<button type="button" class="pixel-frame pixel-quiet flex flex-col gap-1 border-l-4 p-3 text-left" [class]="category.accent" (click)="add(spec.type)">
+							<span class="font-display text-base font-semibold">{{ spec.label }}</span>
+							<span class="text-xs leading-snug text-slate-400">{{ spec.description }}</span>
 						</button>
 					}
 				</div>
@@ -254,22 +252,22 @@
 </dialog>
 
 <!-- The popup where a block gets its photo: pick it, then crop it to a square. -->
-<dialog #imageDialog class="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-[22px] border border-slate-400/25 bg-slate-900 p-0 text-slate-100 shadow-[0_20px_50px_var(--shadow)] backdrop:bg-black/50" aria-labelledby="image-title" (close)="imageClosed()">
+<dialog #imageDialog class="m-auto w-[min(26rem,calc(100vw-2rem))] pixel-frame bg-(--surface) p-0 text-slate-100 backdrop-blur-xl [--frame-color:var(--login-card-line)] [--frame-extra:0_24px_48px_-12px_var(--login-drop)] [--frame-size:3px] backdrop:bg-black/60 backdrop:backdrop-blur-sm" aria-labelledby="image-title" (close)="imageClosed()">
 	<div class="flex max-h-[90vh] flex-col gap-3 overflow-y-auto p-4">
 		<div class="flex items-center justify-between">
-			<h2 id="image-title" class="text-[0.7rem] font-bold tracking-[0.08em] text-slate-400 uppercase">Choose the image</h2>
-			<button type="button" class="cursor-pointer rounded-full px-2 py-1 text-[0.76rem] text-slate-300 hover:bg-slate-400/15" aria-label="Close" (click)="imageDialog.close()">✕</button>
+			<h2 id="image-title" class="pixel-outline font-display text-xl font-semibold [--outline-color:var(--login-outline)] [--outline-extra:2px_2px_0_var(--login-outline)]">Choose the image</h2>
+			<button type="button" class="pixel-frame pixel-quiet grid size-8 place-items-center [--frame-size:2px]" aria-label="Close" (click)="imageDialog.close()"><app-pixel-icon name="close" class="size-3" /></button>
 		</div>
 
 		@if (imageProblem(); as text) {
-			<p class="rounded-lg border border-rose-400/30 bg-rose-950/40 px-3 py-2 text-[0.76rem] text-rose-200" role="alert">{{ text }}</p>
+			<p class="pixel-frame bg-(--login-error-bg) [--frame-color:var(--login-error)] [--frame-size:2px] px-3 py-2 text-sm text-(--login-error)" role="alert">{{ text }}</p>
 		}
 
 		@if (picture(); as image) {
 			<app-image-cropper [image]="image" (cropped)="crop($event)" (cancelled)="discardPicture()" />
 		} @else {
-			<label class="flex cursor-pointer flex-col items-center gap-2 rounded-[0.9rem] border border-dashed border-slate-400/30 px-4 py-8 text-center text-[0.76rem] text-slate-300 focus-within:border-slate-300/60 hover:bg-slate-400/10">
-				<span class="font-semibold tracking-[0.04em] uppercase">Pick a picture</span>
+			<label class="pixel-frame pixel-quiet flex flex-col items-center gap-2 px-4 py-8 text-center font-display text-sm font-semibold">
+				<span class="font-display text-base font-semibold">Pick a picture</span>
 				<span class="text-slate-400">You will crop it to a square next.</span>
 				<input type="file" accept="image/*" class="sr-only" (change)="pick($event)" />
 			</label>

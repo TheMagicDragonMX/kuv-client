@@ -13,35 +13,8 @@
 
 	<!-- The bar at the bottom of the space of the cube: the camera on the left and the actions on the right. -->
 	<div class="pointer-events-none absolute inset-x-4 bottom-4 z-20 flex flex-wrap items-end justify-between gap-3 sm:inset-x-6 sm:bottom-6 lg:left-[28.5rem]">
-		<!-- The camera: the arrows go round the sides, or turn the top while it is shown; the buttons in the middle show a side or the top. Turning the cube by hand leaves them all off. -->
-		<div class="pixel-frame pointer-events-auto flex items-center gap-2 bg-(--surface) p-2 backdrop-blur-[10px] [--frame-color:var(--login-card-line)] [--frame-size:3px]" role="group" aria-label="Cámara">
-			<button
-				type="button"
-				class="pixel-frame pixel-quiet grid size-9 place-items-center"
-				(click)="cube.turn(-1)"
-				[title]="topShown() ? 'Girar la cara de arriba a la izquierda' : 'Ver la cara de la izquierda'"
-				[attr.aria-label]="topShown() ? 'Girar la cara de arriba a la izquierda' : 'Ver la cara de la izquierda'"
-			>
-				<svg [attr.viewBox]="icons['back'].box" class="h-3.5 w-2.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['back'].path" /></svg>
-			</button>
-			<button type="button" class="pixel-frame pixel-quiet inline-flex h-9 items-center gap-2 px-3 font-display text-sm font-semibold" [attr.aria-pressed]="sideShown()" (click)="cube.showSide()" title="Ver un lado del cubo">
-				<svg [attr.viewBox]="icons['side'].box" class="size-3.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['side'].path" /></svg>
-				Lado
-			</button>
-			<button type="button" class="pixel-frame pixel-quiet inline-flex h-9 items-center gap-2 px-3 font-display text-sm font-semibold" [attr.aria-pressed]="topShown()" (click)="cube.showFace(topFace)" title="Ver la cara de arriba">
-				<svg [attr.viewBox]="icons['top'].box" class="size-3.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['top'].path" /></svg>
-				Arriba
-			</button>
-			<button
-				type="button"
-				class="pixel-frame pixel-quiet grid size-9 place-items-center"
-				(click)="cube.turn(1)"
-				[title]="topShown() ? 'Girar la cara de arriba a la derecha' : 'Ver la cara de la derecha'"
-				[attr.aria-label]="topShown() ? 'Girar la cara de arriba a la derecha' : 'Ver la cara de la derecha'"
-			>
-				<svg [attr.viewBox]="icons['next'].box" class="h-3.5 w-2.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['next'].path" /></svg>
-			</button>
-		</div>
+		<!-- The camera: the arrows go round the sides, or turn the top while it is shown; the buttons in the middle show a side or the top. -->
+		<app-cube-camera-controls class="pointer-events-auto" [cube]="cube" />
 
 		<!-- The actions. -->
 		<div class="pointer-events-auto flex flex-wrap items-center justify-end gap-3">

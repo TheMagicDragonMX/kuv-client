@@ -7,19 +7,18 @@ import {
 	computed,
 	inject,
 	signal,
-	viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AvatarComponent } from '../../components/avatar/avatar.component';
+import { CubeCameraControlsComponent } from '../../components/cube-camera-controls/cube-camera-controls.component';
 import { CubeSendComponent } from '../../components/cube-send/cube-send.component';
 import {
 	CubeComponent,
 	EXAMPLE_PROGRAMS,
 	Environment,
 	ExampleProgram,
-	Face,
 	Program,
 } from '../../cube';
 import { CommentItem, CommentsService } from '../../services/comments.service';
@@ -29,7 +28,7 @@ import { FeedService } from '../../services/middle/feed.service';
 import { UsersService } from '../../services/middle/users.service';
 import { ReportsService } from '../../services/middle/reports.service';
 import { SnackbarService } from '../../services/snackbar.service';
-import { HEART, ICONS } from '../home/animation-card.component';
+import { PIXEL_ICONS } from '../../components/pixel-icon/pixel-icons';
 import { loadingProgram } from './loading-program';
 
 /**
@@ -37,42 +36,6 @@ import { loadingProgram } from './loading-program';
  */
 const EMPTY_PROGRAM: Program = { version: 1, scripts: [] };
 
-/**
- * A pixel icon: the grid it is drawn on (its view box) and the squares that are on.
- */
-type PixelIcon = {
-	/**
-	 * The view box of the icon.
-	 */
-	box: string;
-
-	/**
-	 * The squares that are on, as an SVG path.
-	 */
-	path: string;
-};
-
-/**
- * The icons of the page, drawn in pixels like those of the home page.
- */
-const PIXEL_ICONS: Record<string, PixelIcon> = {
-	heart: { box: '0 0 7 6', path: HEART },
-	save: ICONS.save,
-	back: { box: '0 0 6 9', path: 'M4 0h2v1H4z M3 1h2v1H3z M2 2h2v1H2z M1 3h2v1H1z M0 4h2v1H0z M1 5h2v1H1z M2 6h2v1H2z M3 7h2v1H3z M4 8h2v1H4z' },
-	next: { box: '0 0 6 9', path: 'M0 0h2v1H0z M1 1h2v1H1z M2 2h2v1H2z M3 3h2v1H3z M4 4h2v1H4z M3 5h2v1H3z M2 6h2v1H2z M1 7h2v1H1z M0 8h2v1H0z' },
-	side: { box: '0 0 7 7', path: 'M0 0h7v1H0z M0 6h7v1H0z M0 1h1v5H0z M6 1h1v5H6z M2 2h3v3H2z' },
-	top: { box: '0 0 7 7', path: 'M3 0h1v1H3z M2 1h3v1H2z M1 2h5v1H1z M0 3h7v1H0z M1 4h5v1H1z M2 5h3v1H2z M3 6h1v1H3z' },
-	play: { box: '0 0 4 7', path: 'M0 0h1v7H0z M1 1h1v5H1z M2 2h1v3H2z M3 3h1v1H3z' },
-	pause: { box: '0 0 5 7', path: 'M0 0h2v7H0z M3 0h2v7H3z' },
-	restart: { box: '0 0 7 7', path: 'M1 0h3v1H1z M0 1h1v5H0z M1 6h5v1H1z M6 3h1v3H6z M4 0h1v3H4z M3 1h1v1H3z M5 1h1v1H5z' },
-	edit: { box: '0 0 7 7', path: 'M5 0h1v1H5z M4 1h1v1H4z M6 1h1v1H6z M3 2h1v1H3z M5 2h1v1H5z M2 3h1v1H2z M4 3h1v1H4z M1 4h1v1H1z M3 4h1v1H3z M0 5h1v2H0z M2 5h1v1H2z M1 6h1v1H1z' },
-	share: { box: '0 0 8 8', path: 'M6 0h2v2H6z M0 3h2v2H0z M6 6h2v2H6z M2 2h2v1H2z M4 1h2v1H4z M2 5h2v1H2z M4 6h2v1H4z' },
-	flag: { box: '0 0 6 8', path: 'M0 0h1v8H0z M1 0h5v1H1z M1 1h4v1H1z M1 2h5v1H1z M1 3h5v1H1z' },
-	trash: { box: '0 0 7 7', path: 'M2 0h3v1H2z M0 1h7v1H0z M1 2h1v5H1z M5 2h1v5H5z M3 2h1v4H3z M2 6h3v1H2z' },
-	close: { box: '0 0 7 7', path: 'M0 0h2v1H0z M1 1h2v1H1z M2 2h3v1H2z M3 3h1v1H3z M2 4h3v1H2z M1 5h2v1H1z M0 6h2v1H0z M5 0h2v1H5z M4 1h2v1H4z M4 5h2v1H4z M5 6h2v1H5z' },
-	menu: { box: '0 0 7 7', path: 'M0 0h7v1H0z M0 3h7v1H0z M0 6h7v1H0z' },
-	check: { box: '0 0 7 6', path: 'M6 0h1v1H6z M5 1h1v1H5z M4 2h1v1H4z M0 3h1v1H0z M3 3h1v1H3z M1 4h1v1H1z M2 4h1v1H2z M2 5h1v1H2z' },
-};
 
 export interface CatalogAnimationItem {
 	id: string;
@@ -141,6 +104,7 @@ export interface AnimationDetailData {
 		AvatarComponent,
 		CubeComponent,
 		CubeSendComponent,
+		CubeCameraControlsComponent,
 	],
 	templateUrl: './animation-detail.component.html',
 })
@@ -157,30 +121,6 @@ export class AnimationDetailPage implements OnInit {
 	private readonly feedService = inject(FeedService);
 	private readonly reportsService = inject(ReportsService);
 	protected readonly currentUser = inject(CurrentUser);
-
-	/**
-	 * The top face, for the button that shows it.
-	 */
-	protected readonly topFace = Face.TOP;
-
-	/**
-	 * The cube of the page, as a signal, so what depends on its camera follows it.
-	 */
-	private readonly cube = viewChild<CubeComponent>('cube');
-
-	/**
-	 * True while the camera shows the top face.
-	 */
-	protected readonly topShown = computed(() => Face.TOP === this.cube()?.camera());
-
-	/**
-	 * True while the camera shows a side face head-on.
-	 */
-	protected readonly sideShown = computed(() => {
-		const camera = this.cube()?.camera();
-
-		return undefined !== camera && 'spin' !== camera && 'still' !== camera && Face.TOP !== camera;
-	});
 
 	/**
 	 * True while what describes the creation is being fetched, so the panel shows skeletons.

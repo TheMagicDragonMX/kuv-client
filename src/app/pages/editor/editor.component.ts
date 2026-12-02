@@ -7,13 +7,14 @@ import {
 	CubeComponent,
 	DEFAULT_BRIGHTNESS,
 	Environment,
-	Face,
 	ObjectMove,
 	PREVIEW_VIDEO_OPTIONS,
 	RecordProgress,
 	recordPreviewVideos,
 } from '../../cube';
+import { CubeCameraControlsComponent } from '../../components/cube-camera-controls/cube-camera-controls.component';
 import { CubeSendComponent } from '../../components/cube-send/cube-send.component';
+import { PixelIconComponent } from '../../components/pixel-icon/pixel-icon.component';
 import { AuthSession } from '../../services/auth-session.service';
 import { CreationsService } from '../../services/middle/creations.service';
 import { ProjectStorageService } from '../../services/project-storage.service';
@@ -40,6 +41,8 @@ import { ProgramAreaComponent } from './program-area.component';
 		BlocksTabComponent,
 		ObjectsPanelComponent,
 		CubeSendComponent,
+		CubeCameraControlsComponent,
+		PixelIconComponent,
 	],
 	templateUrl: './editor.component.html',
 })
@@ -112,7 +115,7 @@ export class EditorPage implements OnInit {
 
 	/**
 	 * The cube stops its slow rotation while the user works on the blocks or the objects, so the
-	 * face being edited does not turn away. The Spin button brings the rotation back.
+	 * face being edited does not turn away. The camera buttons turn it to a face.
 	 */
 	protected holdCube (cube: CubeComponent): void {
 		if ('blocks' === this.tab() || 'objects' === this.tab())
@@ -127,17 +130,6 @@ export class EditorPage implements OnInit {
 			? { ...object, face: move.face, x: move.x, y: move.y }
 			: object));
 	}
-
-	/**
-	 * Faces the camera can turn to.
-	 */
-	protected readonly faces = [
-		{ value: Face.FRONT, label: 'Front' },
-		{ value: Face.RIGHT, label: 'Right' },
-		{ value: Face.LEFT, label: 'Left' },
-		{ value: Face.BACK, label: 'Back' },
-		{ value: Face.TOP, label: 'Top' },
-	];
 
 	// --- Export & Save Modal ---
 	protected readonly showExportModal = signal(false);

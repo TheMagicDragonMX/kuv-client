@@ -21,7 +21,7 @@ The list lives in the page and goes to the Blocks tab, which puts it in the prog
 
 ## The Blocks tab
 
-The blocks are **only a picture of a program**. They run nothing. The container holds one card for each **script**: "When the program starts" or "every N seconds", and under it the blocks, one under the other, as rounded cards. The plus below a script (or inside a Repeat) opens a popup with the blocks that can be added; the new block goes at the end. Cards can be moved up and down and removed. "Add script" adds another script, and "Program settings" holds the engine settings (`floor`, `topAnchor`).
+The blocks are **only a picture of a program**. They run nothing. The container holds one card for each **script**: "When the program starts" or "every N seconds", and under it the blocks, one under the other, as pixel-framed cards with a stripe in the color of their category. The plus below a script (or inside a Repeat) opens a popup with the blocks that can be added; the new block goes at the end. Cards can be moved up and down and removed. "Add script" adds another script, and "Program settings" holds the engine settings (`floor`, `topAnchor`).
 
 The state is a **workspace** ([workspace.ts](workspace.ts)): scripts, each a tree of blocks (Repeat and Repeat forever hold blocks in a `body`). It is immutable; every edit returns a new one. Two functions connect it to the JSON program:
 

@@ -1,12 +1,11 @@
 <section class="flex h-full flex-col gap-3" aria-label="Objects">
-	<h2 class="text-[0.7rem] font-bold tracking-[0.08em] text-slate-400 uppercase">Objects</h2>
-	<p class="text-[0.76rem] leading-relaxed text-slate-300">Make the objects of your program here. They start in the middle of the front face; click an object to handle it (it is framed on the cube, even when others cover it), then drag it on the cube to place it, or move it with blocks. The list is the layers: the top one is in front. Drag an object up or down to change its layer.</p>
+	<h2 class="pixel-outline font-display text-xl font-semibold [--outline-color:var(--login-outline)] [--outline-extra:2px_2px_0_var(--login-outline)]">Objects</h2>
+	<p class="text-sm leading-relaxed text-slate-300">Make the objects of your program here. They start in the middle of the front face; click an object to handle it (it is framed on the cube, even when others cover it), then drag it on the cube to place it, or move it with blocks. The list is the layers: the top one is in front. Drag an object up or down to change its layer.</p>
 
 	<ul class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
 		@for (object of layers(); track object.name) {
 			<li
-				class="flex cursor-pointer items-center gap-3 rounded-2xl border border-l-4 border-l-pink-400 bg-slate-400/10 p-3"
-				[class]="selected() === object.name ? 'border-pink-300/70 bg-pink-300/10' : 'border-slate-400/25'"
+				class="pixel-frame pixel-quiet flex items-center gap-3 border-l-4 border-l-pink-400 p-3"
 				[attr.aria-selected]="selected() === object.name"
 				(click)="toggleSelected(object.name)"
 				[style.opacity]="dragging() === object.name ? 0.4 : null"
@@ -18,49 +17,42 @@
 				(drop)="dropLayer($event)"
 				(dragend)="dragEnd()"
 			>
-				<app-object-preview class="size-16 shrink-0 rounded-lg bg-slate-900/80 p-1" [object]="object" />
-				<span class="shrink-0 cursor-grab text-slate-500 select-none" title="Drag to change the layer" aria-hidden="true">⠿</span>
+				<app-object-preview class="size-16 shrink-0 bg-led-panel p-1" [object]="object" />
+				<span class="shrink-0 cursor-grab opacity-50 select-none" title="Drag to change the layer"><app-pixel-icon name="grip" class="h-3.5 w-1.5" /></span>
 					<div class="min-w-0 flex-1">
-					<h3 class="truncate text-[0.76rem] font-bold text-slate-100">{{ object.name }}</h3>
-					<p class="text-[0.7rem] text-slate-400">{{ object.pixels ? object.pixels.length + ' pixels' : 'One pixel' }}</p>
-						<p class="font-mono text-[0.7rem] text-accent-pink" [attr.aria-label]="'Position of ' + object.name">{{ object.face }} · x {{ object.x }}, y {{ object.y }}</p>
+					<h3 class="truncate font-display text-base font-semibold">{{ object.name }}</h3>
+					<p class="text-xs text-slate-400">{{ object.pixels ? object.pixels.length + ' pixels' : 'One pixel' }}</p>
+						<p class="font-mono text-xs text-accent-pink" [attr.aria-label]="'Position of ' + object.name">{{ object.face }} · x {{ object.x }}, y {{ object.y }}</p>
 				</div>
 				<button
 						type="button"
-						class="cursor-pointer rounded-full p-1.5 hover:bg-slate-400/15"
-						[class]="isHidden(object.name) ? 'text-slate-500' : 'text-slate-300'"
+						class="pixel-frame pixel-quiet grid size-8 shrink-0 place-items-center [--frame-size:2px]"
 						[attr.aria-label]="(isHidden(object.name) ? 'Show ' : 'Hide ') + object.name"
 						[attr.aria-pressed]="isHidden(object.name)"
 						[title]="isHidden(object.name) ? 'Hidden on the cube: click to show' : 'Visible on the cube: click to hide'"
 						(click)="$event.stopPropagation(); toggleHidden(object.name)"
 					>
-						<svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-							<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-							<circle cx="12" cy="12" r="3" />
-							@if (isHidden(object.name)) {
-								<path d="M4 4l16 16" />
-							}
-						</svg>
+						<app-pixel-icon [name]="isHidden(object.name) ? 'hidden' : 'eye'" class="h-2.5 w-4.5" />
 					</button>
 					@if (editable(object)) {
-					<button type="button" class="cursor-pointer rounded-full border border-slate-400/25 px-3 py-1.5 text-[0.7rem] font-semibold text-slate-300 uppercase hover:bg-slate-400/10" [attr.aria-label]="'Edit ' + object.name" (click)="$event.stopPropagation(); edit(object)">Edit</button>
+					<button type="button" class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold" [attr.aria-label]="'Edit ' + object.name" (click)="$event.stopPropagation(); edit(object)">Edit</button>
 				}
-				<button type="button" class="cursor-pointer rounded-full px-2 py-1 text-[0.76rem] text-slate-300 hover:bg-slate-400/15" [attr.aria-label]="'Delete ' + object.name" (click)="$event.stopPropagation(); remove(object.name)">✕</button>
+				<button type="button" class="pixel-frame pixel-quiet grid size-8 place-items-center [--frame-size:2px]" [attr.aria-label]="'Delete ' + object.name" (click)="$event.stopPropagation(); remove(object.name)"><app-pixel-icon name="close" class="size-3" /></button>
 			</li>
 		} @empty {
-			<li class="px-2 py-6 text-center text-[0.76rem] text-slate-400">No objects yet. Make the first one.</li>
+			<li class="px-2 py-6 text-center text-sm text-slate-400">No objects yet. Make the first one.</li>
 		}
 	</ul>
 
-	<button type="button" class="cursor-pointer rounded-full bg-[linear-gradient(135deg,#f9a8d4,#a5b4fc,#86efac)] px-4 py-2 text-[0.76rem] font-bold tracking-[0.04em] text-[#0f172a] uppercase" (click)="create()">New object</button>
+	<button type="button" class="pixel-frame pixel-button inline-flex h-10 cursor-pointer items-center justify-center px-4 font-display text-base font-bold disabled:cursor-default disabled:opacity-40" (click)="create()">New object</button>
 </section>
 
 <!-- The popup with the pixel editor. -->
-<dialog #dialog class="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-[22px] border border-slate-400/25 bg-slate-900 p-0 text-slate-100 shadow-[0_20px_50px_var(--shadow)] backdrop:bg-black/50" aria-labelledby="object-title" (close)="closed()">
+<dialog #dialog class="m-auto w-[min(36rem,calc(100vw-2rem))] pixel-frame bg-(--surface) p-0 text-slate-100 backdrop-blur-xl [--frame-color:var(--login-card-line)] [--frame-extra:0_24px_48px_-12px_var(--login-drop)] [--frame-size:3px] backdrop:bg-black/60 backdrop:backdrop-blur-sm" aria-labelledby="object-title" (close)="closed()">
 	<div class="flex max-h-[90vh] flex-col gap-3 overflow-y-auto p-4">
 		<div class="flex items-center justify-between">
-			<h2 id="object-title" class="text-[0.7rem] font-bold tracking-[0.08em] text-slate-400 uppercase">{{ session()?.original ? 'Edit the object' : 'New object' }}</h2>
-			<button type="button" class="cursor-pointer rounded-full px-2 py-1 text-[0.76rem] text-slate-300 hover:bg-slate-400/15" aria-label="Close" (click)="dialog.close()">✕</button>
+			<h2 id="object-title" class="pixel-outline font-display text-xl font-semibold [--outline-color:var(--login-outline)] [--outline-extra:2px_2px_0_var(--login-outline)]">{{ session()?.original ? 'Edit the object' : 'New object' }}</h2>
+			<button type="button" class="pixel-frame pixel-quiet grid size-8 place-items-center [--frame-size:2px]" aria-label="Close" (click)="dialog.close()"><app-pixel-icon name="close" class="size-3" /></button>
 		</div>
 
 		@if (session(); as current) {

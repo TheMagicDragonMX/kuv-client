@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, model, signal, viewChild } from '@angular/core';
+import { PixelIconComponent } from '../../components/pixel-icon/pixel-icon.component';
 import { CreateCommand } from '../../cube';
 import { ObjectEditorComponent } from './object-editor.component';
 import { ObjectPreviewComponent } from './object-preview.component';
@@ -13,7 +14,7 @@ import { drawingFromObject } from './stage-object';
 	selector: 'app-objects-panel',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [ ObjectEditorComponent, ObjectPreviewComponent ],
+	imports: [ ObjectEditorComponent, ObjectPreviewComponent, PixelIconComponent ],
 	templateUrl: './objects-panel.component.html',
 })
 export class ObjectsPanelComponent {

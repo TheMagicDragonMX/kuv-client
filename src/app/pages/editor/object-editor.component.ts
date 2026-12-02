@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, input, linkedSignal, output, signal } from '@angular/core';
+import { PixelIconComponent } from '../../components/pixel-icon/pixel-icon.component';
 import { CreateCommand, RawImage, formatColor, parseColor } from '../../cube';
 import { MAX_PICTURE_BYTES, MAX_PICTURE_PIXELS, drawingFromImage, fileProblem, pixelsProblem, sizeOfImage, workingSize } from './image-object';
 import { CostumeDraft, costumeNameProblem, costumesOfObject, freeCostumeName, moveCostume, objectFromCostumes } from './costumes';
@@ -34,7 +35,7 @@ const HISTORY_LIMIT = 100;
 	selector: 'app-object-editor',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [ ImageSelectorComponent, ObjectPreviewComponent ],
+	imports: [ ImageSelectorComponent, ObjectPreviewComponent, PixelIconComponent ],
 	templateUrl: './object-editor.component.html',
 	host: { '(document:keydown)': 'onKey($event)' },
 })

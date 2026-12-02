@@ -2,6 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { AvatarComponent } from '../../components/avatar/avatar.component';
 import { PixelLoaderComponent } from '../../components/pixel-loader/pixel-loader.component';
+import { PIXEL_ICONS } from '../../components/pixel-icon/pixel-icons';
 import { PlayWhenVisibleDirective } from '../../components/play-when-visible.directive';
 import { ART_SIDE, CommunityAnimation, Dot, LedColor, artOf, formatDate, formatLikes } from './home-data';
 
@@ -29,22 +30,13 @@ export const LED_OFF = 'bg-led-off';
  * The heart of the like button, drawn in pixels on a grid of 7 by 6 squares. It is always full:
  * gray when the animation is not liked and the color of the likes when it is.
  */
-export const HEART = 'M1 0h2v1H1z M4 0h2v1H4z M0 1h7v1H0z M0 2h7v1H0z M1 3h5v1H1z M2 4h3v1H2z M3 5h1v1H3z';
+export const HEART = PIXEL_ICONS.heart.path;
 
 /**
  * The icons of the save and favorite buttons, drawn in pixels like the heart: the grid each is
  * drawn on (its view box) and the squares that are on.
  */
-export const ICONS = {
-	save: {
-		box: '0 0 5 7',
-		path: 'M0 0h5v5H0z M0 5h2v1H0z M3 5h2v1H3z M0 6h1v1H0z M4 6h1v1H4z',
-	},
-	favorite: {
-		box: '0 0 7 7',
-		path: 'M3 0h1v2H3z M0 2h7v1H0z M1 3h5v1H1z M2 4h3v1H2z M1 5h2v1H1z M4 5h2v1H4z M0 6h2v1H0z M5 6h2v1H5z',
-	},
-};
+export const ICONS = { save: PIXEL_ICONS.save, favorite: PIXEL_ICONS.favorite };
 
 /**
  * The look of an action button that is off, over the video: dark and see-through, so the

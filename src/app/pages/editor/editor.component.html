@@ -1,50 +1,39 @@
-<div class="relative block h-[calc(100dvh-var(--header-height)-var(--bottom-bar-height))] w-full overflow-hidden bg-(image:--editor-gradient) font-[Inter,'Segoe_UI',sans-serif] text-slate-100">
+<!-- The editor has the look of the home page: the cube floats on the stage (the color its videos are recorded over, with the light from the top), the panels and buttons have pixel borders, the titles are in the pixel font and the icons are drawn in pixels. -->
+<div class="stage relative block h-[calc(100dvh-var(--header-height)-var(--bottom-bar-height))] w-full overflow-hidden">
 	<app-cube #cube class="absolute inset-y-0 right-0 left-0 lg:left-[26rem]" [environment]="environment()" [objects]="objects()" [hiddenObjects]="hiddenObjects()" [(selected)]="selectedObject" (objectMoved)="moveObject($event)" aria-label="Virtual LED cube preview" />
 
-	<!-- Camera controls -->
-	<div class="absolute top-1/2 right-4 z-10 flex -translate-y-1/2 flex-col gap-2 rounded-[22px] border border-slate-400/20 bg-(--surface) p-2 shadow-[0_20px_50px_var(--shadow)] backdrop-blur-[10px]" role="group" aria-label="Camera view">
-		<button
-			type="button"
-			class="cursor-pointer rounded-full border px-4 py-2 text-[0.76rem] font-semibold tracking-[0.04em] uppercase transition duration-150"
-			[class]="cube.camera() === 'spin' ? 'border-slate-300/40 bg-slate-400/20 text-slate-50' : 'border-transparent text-slate-300 hover:bg-slate-400/10'"
-			(click)="cube.spin()"
-		>Spin</button>
-		@for (face of faces; track face.value) {
+	<!-- The bar at the bottom of the space of the cube: the camera on the left, and on the right sending to a real cube and saving. -->
+	<div class="pointer-events-none absolute inset-x-4 bottom-4 z-20 flex flex-wrap items-end justify-between gap-3 sm:inset-x-6 sm:bottom-6 lg:left-[27.5rem]">
+		<app-cube-camera-controls class="pointer-events-auto" [cube]="cube" />
+
+		<div class="pointer-events-auto flex flex-wrap items-center justify-end gap-3">
+			<app-cube-send [program]="blocks.program()" [environment]="environment()" />
+
+			<!-- The main action of the editor, the lavender 3D button, like "Crear animación" on the home page. -->
 			<button
 				type="button"
-				class="cursor-pointer rounded-full border px-4 py-2 text-[0.76rem] font-semibold tracking-[0.04em] uppercase transition duration-150"
-				[class]="cube.camera() === face.value ? 'border-slate-300/40 bg-slate-400/20 text-slate-50' : 'border-transparent text-slate-300 hover:bg-slate-400/10'"
-				(click)="cube.showFace(face.value)"
-			>{{ face.label }}</button>
-		}
+				class="pixel-frame pixel-button inline-flex h-12 cursor-pointer items-center gap-2.5 px-5 font-display text-lg font-bold"
+				(click)="openExportModal()"
+				title="Guardar animación y generar vista previa de video en tu perfil"
+			>
+				<app-pixel-icon name="disk" class="size-4" />
+				Guardar en perfil
+			</button>
+		</div>
 	</div>
 
-	<!-- Send to a real cube, and Save / Export (Bottom Right Corner) -->
-	<div class="absolute bottom-6 right-6 z-20 flex items-center gap-3">
-		<app-cube-send [program]="blocks.program()" [environment]="environment()" />
-
-		<button
-			type="button"
-			class="cursor-pointer inline-flex items-center gap-2.5 rounded-full border border-blue-400/40 bg-blue-600/90 px-5 py-3 text-[0.8rem] font-bold tracking-[0.04em] text-white uppercase shadow-[0_12px_30px_rgba(37,99,235,0.45)] backdrop-blur-[8px] transition duration-200 hover:bg-blue-500 hover:shadow-[0_16px_35px_rgba(37,99,235,0.6)] active:scale-95"
-			(click)="openExportModal()"
-			title="Guardar animación y generar vista previa de video en tu perfil"
-		>
-			<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-				<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
-			</svg>
-			Guardar en Perfil
-		</button>
-	</div>
-
-	<!-- Side Editing Panel -->
-	<aside (pointerdown)="holdCube(cube)" (keydown)="holdCube(cube)" class="absolute top-4 bottom-4 left-4 z-10 flex w-[24rem] max-w-[calc(100vw-2rem)] flex-col gap-3 rounded-[22px] border border-slate-400/20 bg-(--surface) p-4 shadow-[0_20px_50px_var(--shadow)] backdrop-blur-[10px]">
-		<div class="flex gap-2" role="tablist" aria-label="Side panel">
+	<!-- The panel of the side, with a tab for each part of the program. -->
+	<aside
+		(pointerdown)="holdCube(cube)"
+		(keydown)="holdCube(cube)"
+		class="pixel-frame absolute top-4 bottom-4 left-4 z-10 flex w-[24rem] max-w-[calc(100vw-2rem)] flex-col gap-3 bg-(--surface) p-4 backdrop-blur-[10px] [--frame-color:var(--login-card-line)] [--frame-extra:0_18px_36px_-12px_var(--login-drop)] [--frame-size:3px]"
+	>
+		<div class="flex flex-wrap gap-2" role="tablist" aria-label="Side panel">
 			@for (item of tabs; track item.id) {
 				<button
 					type="button"
 					role="tab"
-					class="cursor-pointer rounded-full border px-4 py-2 text-[0.76rem] font-semibold tracking-[0.04em] uppercase transition duration-150"
-					[class]="tab() === item.id ? 'border-slate-300/40 bg-slate-400/20 text-slate-50' : 'border-transparent text-slate-300 hover:bg-slate-400/10'"
+					class="pixel-frame pixel-quiet h-9 px-3 font-display text-sm font-semibold"
 					[attr.aria-selected]="tab() === item.id"
 					(click)="tab.set(item.id)"
 				>{{ item.label }}</button>
@@ -73,205 +62,154 @@
 			<app-objects-panel class="block h-full" [(objects)]="objects" [(hidden)]="hiddenObjects" [(selected)]="selectedObject" />
 		</div>
 
-		<div class="min-h-0 flex-1 overflow-y-auto" role="tabpanel" [hidden]="tab() !== 'background'">
+		<div class="min-h-0 flex-1 overflow-y-auto pr-1" role="tabpanel" [hidden]="tab() !== 'background'">
 			<app-background-panel [(environment)]="environment" />
 		</div>
 	</aside>
 
-	<!-- Export & Save Recording Modal -->
+	<!-- Saving to the profile, in a pixel-framed panel over the page. -->
 	@if (showExportModal()) {
-		<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md animate-fade-in" (click)="closeExportModal()">
-			<div class="w-full max-w-lg overflow-hidden rounded-3xl border border-slate-700/80 bg-slate-900 p-6 shadow-2xl" (click)="$event.stopPropagation()">
+		<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" (click)="closeExportModal()">
+			<div
+				class="pixel-frame w-full max-w-lg overflow-hidden bg-(--surface) p-6 backdrop-blur-xl [--frame-color:var(--login-card-line)] [--frame-extra:0_24px_48px_-12px_var(--login-drop)] [--frame-size:3px]"
+				role="dialog"
+				aria-modal="true"
+				aria-labelledby="export-title"
+				(click)="$event.stopPropagation()"
+			>
 				@if (!signedIn()) {
-					<!-- Unauthenticated user invitation prompt -->
-					<div class="flex flex-col items-center py-6 text-center">
-						<div class="flex h-16 w-16 items-center justify-center rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30 mb-4">
-							<svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-							</svg>
+					<!-- Without a session: an invitation to sign in. -->
+					<div class="flex flex-col items-center py-4 text-center">
+						<div class="pixel-frame mb-4 grid size-16 place-items-center bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] text-accent [--frame-color:var(--accent)] [--frame-size:3px]">
+							<app-pixel-icon name="user" class="size-7" />
 						</div>
-						<h2 class="text-xl font-bold text-slate-100">Guarda tus creaciones en tu cuenta</h2>
-						<p class="mt-2 text-sm text-slate-400 max-w-sm">
+						<h2 id="export-title" class="pixel-outline font-display text-2xl font-bold [--outline-color:var(--login-outline)] [--outline-extra:2px_3px_0_var(--login-outline)]">Guarda tus creaciones en tu cuenta</h2>
+						<p class="mt-2 max-w-sm text-sm opacity-75">
 							Inicia sesión o crea una cuenta para guardar esta creación en tu perfil personal, donde solo tú podrás verla, editarla o eliminarla.
 						</p>
 
-						<div class="mt-6 flex flex-col sm:flex-row w-full gap-3">
-							<a
-								routerLink="/login"
-								class="flex-1 inline-flex items-center justify-center rounded-xl bg-blue-600 py-3 text-sm font-bold text-white shadow-lg hover:bg-blue-500 transition"
-							>
+						<div class="mt-6 flex w-full flex-col gap-3 sm:flex-row">
+							<a routerLink="/login" class="pixel-frame pixel-button inline-flex h-12 flex-1 items-center justify-center font-display text-lg font-bold">
 								Iniciar sesión
 							</a>
-							<a
-								routerLink="/register"
-								class="flex-1 inline-flex items-center justify-center rounded-xl border border-slate-700 bg-slate-800/80 py-3 text-sm font-bold text-slate-200 hover:bg-slate-700 transition"
-							>
+							<a routerLink="/register" class="pixel-frame pixel-quiet inline-flex h-12 flex-1 items-center justify-center font-display text-lg font-bold">
 								Crear cuenta
 							</a>
 						</div>
-						<button
-							type="button"
-							class="mt-4 text-xs text-slate-500 hover:text-slate-300 transition"
-							(click)="closeExportModal()"
-						>
+						<button type="button" class="mt-4 cursor-pointer text-sm opacity-60 hover:opacity-100" (click)="closeExportModal()">
 							Seguir editando sin guardar
 						</button>
 					</div>
 				} @else if (exportSuccess()) {
-					<!-- Success state -->
-					<div class="flex flex-col items-center py-6 text-center">
-						<div class="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 mb-4">
-							<svg class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
-							</svg>
+					<!-- Saved. -->
+					<div class="flex flex-col items-center py-4 text-center">
+						<div class="pixel-frame mb-4 grid size-16 place-items-center bg-[color-mix(in_srgb,var(--login-done)_15%,transparent)] text-(--login-done) [--frame-color:var(--login-done)] [--frame-size:3px]">
+							<app-pixel-icon name="check" class="h-6 w-7" />
 						</div>
-						<h2 class="text-xl font-bold text-slate-100">¡Creación guardada en tu cuenta!</h2>
-						<p class="mt-2 text-xs text-slate-400 max-w-sm">
+						<h2 id="export-title" class="pixel-outline font-display text-2xl font-bold [--outline-color:var(--login-outline)] [--outline-extra:2px_3px_0_var(--login-outline)]">¡Creación guardada en tu cuenta!</h2>
+						<p class="mt-2 max-w-sm text-sm opacity-75">
 							Tu animación y vista previa en video fueron grabadas y guardadas exitosamente en tu perfil.
 						</p>
 
 						<div class="mt-6 flex w-full gap-3">
-							<button
-								type="button"
-								class="flex-1 cursor-pointer rounded-xl bg-blue-600 py-3 text-xs font-bold text-white shadow-lg hover:bg-blue-500 transition"
-								(click)="goToProfile()"
-							>
-								Ver en mi Perfil &rarr;
+							<button type="button" class="pixel-frame pixel-button inline-flex h-11 flex-1 cursor-pointer items-center justify-center font-display text-base font-bold" (click)="goToProfile()">
+								Ver en mi perfil
 							</button>
-							<button
-								type="button"
-								class="cursor-pointer rounded-xl border border-slate-700 px-5 py-3 text-xs font-semibold text-slate-300 hover:bg-slate-800 transition"
-								(click)="closeExportModal()"
-							>
+							<button type="button" class="pixel-frame pixel-quiet h-11 px-5 font-display text-base font-semibold" (click)="closeExportModal()">
 								Seguir editando
 							</button>
 						</div>
 					</div>
 				} @else if (isExporting()) {
-					<!-- Recording in progress -->
-					<div class="flex flex-col items-center text-center">
-						<h2 class="text-lg font-bold text-slate-100">Procesando y grabando animación...</h2>
-						<p class="mt-1 text-xs text-slate-400">Capturando la vista previa en video para tu perfil</p>
+					<!-- Recording: the cube playing on the stage, and a pixel bar that fills. -->
+					<div class="flex flex-col items-center text-center" role="status">
+						<h2 id="export-title" class="font-display text-xl font-bold">Procesando y grabando animación...</h2>
+						<p class="mt-1 text-sm opacity-70">Capturando la vista previa en video para tu perfil</p>
 
-						<div class="mt-4 flex aspect-square w-64 items-center justify-center overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-inner">
+						<div class="stage pixel-frame mt-4 flex aspect-square w-64 items-center justify-center overflow-hidden [--frame-color:var(--login-card-line)] [--frame-size:3px]">
 							<div #exportPreviewHost class="h-full w-full"></div>
 						</div>
 
 						@if (exportProgress(); as prog) {
 							<div class="mt-5 w-full">
-								<div class="flex justify-between text-xs font-semibold text-slate-300">
+								<div class="flex justify-between font-display text-sm font-semibold">
 									<span>Segundo {{ prog.currentSecond }} de {{ prog.totalSeconds }}s</span>
 									<span>{{ prog.percent }}%</span>
 								</div>
-								<div class="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
-									<div
-										class="h-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-150 ease-out"
-										[style.width.%]="prog.percent"
-									></div>
+								<div class="pixel-frame mt-2 h-3 w-full overflow-hidden bg-slate-400/15 [--frame-color:var(--login-card-line)] [--frame-size:2px]">
+									<div class="h-full bg-accent transition-[width] duration-150 ease-[steps(4)] motion-reduce:transition-none" [style.width.%]="prog.percent"></div>
 								</div>
 							</div>
 						}
 					</div>
 				} @else {
-					<!-- Save configuration form -->
+					<!-- The form to save. -->
 					<div>
-						<div class="flex items-center justify-between pb-3 border-b border-slate-800">
-							<h2 class="text-lg font-bold text-slate-100">
-								{{ currentCreationId() ? 'Actualizar Creación' : 'Guardar en mi Perfil' }}
+						<div class="flex items-center justify-between gap-4 border-b border-slate-400/15 pb-3">
+							<h2 id="export-title" class="font-display text-xl font-bold">
+								{{ currentCreationId() ? 'Actualizar creación' : 'Guardar en mi perfil' }}
 							</h2>
-							<button
-								type="button"
-								class="cursor-pointer rounded-full p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-50"
-								(click)="closeExportModal()"
-							>
-								✕
+							<button type="button" class="pixel-frame pixel-quiet grid size-9 place-items-center" aria-label="Cerrar" (click)="closeExportModal()">
+								<app-pixel-icon name="close" class="size-3" />
 							</button>
 						</div>
 
 						@if (saveError(); as error) {
-							<div class="mt-3 rounded-xl bg-red-500/10 border border-red-500/20 p-3 text-xs text-red-200">
-								{{ error }}
-							</div>
+							<p class="pixel-frame mt-4 bg-(--login-error-bg) p-3 text-sm text-(--login-error) [--frame-color:var(--login-error)] [--frame-size:2px]" role="alert">{{ error }}</p>
 						}
 
 						<form class="mt-4 space-y-4" (ngSubmit)="startExport()">
-							<!-- Title -->
-							<div>
-								<label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-									Nombre de la animación *
-								</label>
+							<label class="block">
+								<span class="mb-1.5 block font-display text-base font-semibold">Nombre de la animación *</span>
 								<input
 									type="text"
-									class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+									class="pixel-frame pixel-field w-full px-3.5 py-2.5 text-sm placeholder:opacity-60"
 									placeholder="Ej. Mi animación de luces"
 									[ngModel]="exportTitle()"
 									(ngModelChange)="exportTitle.set($event)"
 									name="title"
 									required
 								/>
-							</div>
+							</label>
 
-							<!-- Description -->
-							<div>
-								<label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-									Descripción (opcional)
-								</label>
+							<label class="block">
+								<span class="mb-1.5 block font-display text-base font-semibold">Descripción <span class="font-body text-xs font-normal opacity-60">(opcional)</span></span>
 								<textarea
 									rows="2"
-									class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+									class="pixel-frame pixel-field block w-full resize-none px-3.5 py-2 text-sm placeholder:opacity-60"
 									placeholder="Breve resumen de cómo se comporta este programa..."
 									[ngModel]="exportDescription()"
 									(ngModelChange)="exportDescription.set($event)"
 									name="description"
 								></textarea>
-							</div>
+							</label>
 
-							<!-- Visibility (Public / Private) -->
-							<div>
-								<label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-									Visibilidad en tu perfil
-								</label>
-								<div class="grid grid-cols-2 gap-2">
-									<button
-										type="button"
-										class="cursor-pointer rounded-xl border p-2.5 text-left transition"
-										[class]="exportIsPublic() ? 'border-emerald-500 bg-emerald-600/20 text-emerald-200' : 'border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700'"
-										(click)="exportIsPublic.set(true)"
-									>
-										<div class="flex items-center gap-1.5 text-xs font-bold">
-											<span class="inline-block size-2 rounded-full bg-emerald-400"></span>
+							<!-- Public or private, as two quiet buttons: the chosen one lights up (green when public). -->
+							<div role="group" aria-labelledby="export-visibility">
+								<span id="export-visibility" class="mb-1.5 block font-display text-base font-semibold">Visibilidad en tu perfil</span>
+								<div class="grid grid-cols-2 gap-3">
+									<button type="button" class="pixel-frame pixel-quiet p-3 text-left [--quiet-tint:var(--login-done)]" [attr.aria-pressed]="exportIsPublic()" (click)="exportIsPublic.set(true)">
+										<span class="flex items-center gap-2 font-display text-base font-bold">
+											<span class="size-2 bg-current" aria-hidden="true"></span>
 											Pública
-										</div>
-										<div class="text-[0.68rem] opacity-75 mt-0.5">Visible para otros en tu perfil</div>
+										</span>
+										<span class="mt-0.5 block text-xs opacity-75">Visible para otros en tu perfil</span>
 									</button>
-									<button
-										type="button"
-										class="cursor-pointer rounded-xl border p-2.5 text-left transition"
-										[class]="!exportIsPublic() ? 'border-blue-500 bg-blue-600/20 text-blue-200' : 'border-slate-800 bg-slate-950 text-slate-400 hover:border-slate-700'"
-										(click)="exportIsPublic.set(false)"
-									>
-										<div class="flex items-center gap-1.5 text-xs font-bold">
-											<span class="inline-block size-2 rounded-full bg-slate-500"></span>
+									<button type="button" class="pixel-frame pixel-quiet p-3 text-left" [attr.aria-pressed]="!exportIsPublic()" (click)="exportIsPublic.set(false)">
+										<span class="flex items-center gap-2 font-display text-base font-bold">
+											<span class="size-2 bg-current opacity-60" aria-hidden="true"></span>
 											Privada
-										</div>
-										<div class="text-[0.68rem] opacity-75 mt-0.5">Solo visible para ti</div>
+										</span>
+										<span class="mt-0.5 block text-xs opacity-75">Solo visible para ti</span>
 									</button>
 								</div>
 							</div>
 
-							<!-- Action Buttons -->
-							<div class="pt-3 flex gap-2">
-								<button
-									type="submit"
-									class="flex-1 cursor-pointer rounded-xl bg-blue-600 py-3 text-xs font-bold text-white shadow-lg hover:bg-blue-500 active:scale-[0.98] transition"
-								>
-									{{ currentCreationId() ? 'Actualizar Creación' : 'Grabar Video y Guardar' }}
+							<div class="flex gap-3 pt-2">
+								<button type="submit" class="pixel-frame pixel-button inline-flex h-11 flex-1 cursor-pointer items-center justify-center font-display text-base font-bold">
+									{{ currentCreationId() ? 'Actualizar creación' : 'Grabar video y guardar' }}
 								</button>
-								<button
-									type="button"
-									class="cursor-pointer rounded-xl border border-slate-700 px-4 py-3 text-xs font-semibold text-slate-300 hover:bg-slate-800 transition"
-									(click)="closeExportModal()"
-								>
+								<button type="button" class="pixel-frame pixel-quiet h-11 px-4 font-display text-base font-semibold" (click)="closeExportModal()">
 									Cancelar
 								</button>
 							</div>

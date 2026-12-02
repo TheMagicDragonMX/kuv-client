@@ -368,8 +368,8 @@
 
 /* A quiet button of the game-like screens, to go with `pixel-frame`: see-through with a faint pixel
    border that lights up in the accent under the pointer, so it does not compete with what is
-   around it. While it is on (`aria-pressed="true"`, or `data-active` on things that cannot be
-   pressed, like a label) it takes the color of `--quiet-tint` (the accent by default): its border,
+   around it. While it is on (`aria-pressed="true"`, `aria-selected="true"` for tabs, or
+   `data-active` on things that cannot be pressed, like a label) it takes the color of `--quiet-tint` (the accent by default): its border,
    its text and a touch of its background. */
 @utility pixel-quiet {
 	--frame-size: 3px;
@@ -387,6 +387,7 @@
 	}
 
 	&[aria-pressed="true"],
+	&[aria-selected="true"],
 	&[data-active] {
 		--frame-color: color-mix(in srgb, var(--quiet-tint, var(--accent)) 65%, transparent);
 
@@ -407,6 +408,39 @@
 	@media (prefers-reduced-motion: reduce) {
 		transition: none;
 	}
+}
+
+/* A field of the game-like screens (an input, a select, a text area), to go with `pixel-frame`:
+   the see-through field of the login with a thin pixel border, which takes the color of the
+   focus while it is being typed in. It keeps the body font, also inside a label in the pixel
+   font. */
+@utility pixel-field {
+	--frame-size: 2px;
+	--frame-color: var(--login-field-line);
+
+	background: var(--login-field);
+	font-family: var(--font-body);
+	outline: none;
+
+	&:focus,
+	&:focus-within {
+		--frame-color: var(--login-focus);
+
+		background: var(--login-field-focus);
+	}
+
+	&:disabled {
+		opacity: 0.6;
+	}
+}
+
+/* A box that groups things inside a panel (a script, a set of settings), to go with
+   `pixel-frame`: a touch of background and a faint pixel border. */
+@utility pixel-card {
+	--frame-size: 2px;
+	--frame-color: var(--login-card-line);
+
+	background: color-mix(in srgb, var(--color-slate-400) 6%, transparent);
 }
 
 /* A pixel outline around text, in the eight directions. `--outline-size` sets its width (1px),

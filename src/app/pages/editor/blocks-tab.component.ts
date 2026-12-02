@@ -11,6 +11,7 @@ import {
 	signal,
 	viewChild,
 } from '@angular/core';
+import { PixelIconComponent } from '../../components/pixel-icon/pixel-icon.component';
 import { CreateCommand, EXAMPLE_PROGRAMS, FaceName, Program, RawImage, SideName, pixelate } from '../../cube';
 import { FACE_OPTIONS } from './faces';
 import { ImageCropperComponent } from './image-cropper.component';
@@ -57,7 +58,7 @@ const ACCENTS: Record<Category, string> = {
 	selector: 'app-blocks-tab',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [ ImageCropperComponent, NgTemplateOutlet, PixelPreviewComponent ],
+	imports: [ ImageCropperComponent, NgTemplateOutlet, PixelPreviewComponent, PixelIconComponent ],
 	templateUrl: './blocks-tab.component.html',
 })
 export class BlocksTabComponent implements OnDestroy {

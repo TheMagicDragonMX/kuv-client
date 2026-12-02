@@ -1,9 +1,9 @@
 <form class="flex flex-col gap-3" (submit)="$event.preventDefault(); save()">
-	<label class="flex items-center gap-3 text-[0.7rem] font-bold tracking-[0.08em] text-slate-400 uppercase">
+	<label class="flex items-center gap-3 font-display text-sm font-semibold text-slate-300">
 		<span class="w-14 shrink-0">Name</span>
 		<input
 			type="text"
-			class="min-w-0 flex-1 rounded-lg border border-slate-400/20 bg-slate-900/90 px-2 py-1 text-[0.76rem] font-normal text-slate-50 normal-case disabled:opacity-60"
+			class="pixel-frame pixel-field min-w-0 flex-1 px-2 py-1 text-sm normal-case"
 			[value]="name()"
 			[disabled]="object() !== null"
 			(input)="name.set($any($event.target).value)"
@@ -15,74 +15,71 @@
 		<app-image-selector [image]="opened" (selected)="useSelection($event)" (cancelled)="stopSelecting()" />
 	} @else {
 		<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Tools">
-			<input type="color" class="h-8 w-12 cursor-pointer rounded-lg border border-slate-400/25 bg-transparent" aria-label="Color to paint" [value]="color()" (input)="color.set($any($event.target).value); erasing.set(false)" />
+			<input type="color" class="pixel-frame pixel-field h-8 w-12 cursor-pointer p-0.5" aria-label="Color to paint" [value]="color()" (input)="color.set($any($event.target).value); erasing.set(false)" />
 			<button
 				type="button"
-				class="cursor-pointer rounded-full border px-3 py-1.5 text-[0.7rem] font-semibold uppercase transition duration-150"
-				[class]="!erasing() ? 'border-slate-300/40 bg-slate-400/20 text-slate-50' : 'border-slate-400/25 text-slate-300 hover:bg-slate-400/10'"
+				class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold"
 				[attr.aria-pressed]="!erasing()"
 				(click)="erasing.set(false)"
 			>Paint</button>
 			<button
 				type="button"
-				class="cursor-pointer rounded-full border px-3 py-1.5 text-[0.7rem] font-semibold uppercase transition duration-150"
-				[class]="erasing() ? 'border-slate-300/40 bg-slate-400/20 text-slate-50' : 'border-slate-400/25 text-slate-300 hover:bg-slate-400/10'"
+				class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold"
 				[attr.aria-pressed]="erasing()"
 				(click)="erasing.set(true)"
 			>Erase</button>
-			<button type="button" class="cursor-pointer rounded-full border border-slate-400/25 px-3 py-1.5 text-[0.7rem] font-semibold text-slate-300 uppercase hover:bg-slate-400/10" (click)="clear()">Clear</button>
-			<label class="cursor-pointer rounded-full border border-slate-400/25 px-3 py-1.5 text-[0.7rem] font-semibold text-slate-300 uppercase focus-within:outline-2 focus-within:outline-slate-300 hover:bg-slate-400/10" [title]="imageLimit">
+			<button type="button" class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold" (click)="clear()">Clear</button>
+			<label class="pixel-frame pixel-quiet inline-flex h-8 items-center px-3 font-display text-sm font-semibold" [title]="imageLimit">
 				From image
 				<input type="file" accept="image/*" class="sr-only" (change)="choose($event)" />
 			</label>
 			<span class="ml-auto flex gap-1" role="group" aria-label="History">
-				<button type="button" class="cursor-pointer rounded-full border border-slate-400/25 px-3 py-1.5 text-[0.9rem] leading-none text-slate-300 hover:bg-slate-400/10 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent" title="Undo (Ctrl+Z)" aria-label="Undo" [disabled]="past().length === 0" (click)="undo()">↶</button>
-				<button type="button" class="cursor-pointer rounded-full border border-slate-400/25 px-3 py-1.5 text-[0.9rem] leading-none text-slate-300 hover:bg-slate-400/10 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent" title="Redo (Ctrl+Y)" aria-label="Redo" [disabled]="future().length === 0" (click)="redo()">↷</button>
+				<button type="button" class="pixel-frame pixel-quiet grid size-8 place-items-center [--frame-size:2px]" title="Undo (Ctrl+Z)" aria-label="Undo" [disabled]="past().length === 0" (click)="undo()"><app-pixel-icon name="undo" class="h-3 w-3.5" /></button>
+				<button type="button" class="pixel-frame pixel-quiet grid size-8 place-items-center [--frame-size:2px]" title="Redo (Ctrl+Y)" aria-label="Redo" [disabled]="future().length === 0" (click)="redo()"><app-pixel-icon name="redo" class="h-3 w-3.5" /></button>
 			</span>
 		</div>
 
 		@if (pictureCells(); as cells) {
 			<!-- The picture is in the grid; its size can still be changed. -->
-			<div class="flex flex-col gap-2 rounded-xl border border-slate-400/25 bg-slate-400/10 p-3" role="group" aria-label="Size of the picture">
-				<label class="flex items-center gap-3 text-[0.7rem] font-bold tracking-[0.08em] text-slate-400 uppercase">
+			<div class="pixel-frame pixel-card flex flex-col gap-2 p-3" role="group" aria-label="Size of the picture">
+				<label class="flex items-center gap-3 font-display text-sm font-semibold text-slate-300">
 					<span class="w-14 shrink-0">Size</span>
-					<input type="range" min="1" [max]="maxSize" step="1" class="min-w-0 flex-1 accent-pink-300" [value]="size()" (input)="resize(+$any($event.target).value)" />
+					<input type="range" min="1" [max]="maxSize" step="1" class="min-w-0 flex-1 accent-(--accent)" [value]="size()" (input)="resize(+$any($event.target).value)" />
 					<span class="w-20 shrink-0 text-right font-mono font-normal text-slate-100 normal-case">{{ cells.width }} × {{ cells.height }}</span>
 				</label>
-				<p class="text-[0.7rem] text-slate-400">The longest side of the picture, in pixels (at most {{ maxSize }}, the whole grid). Parts of the picture that are see-through stay empty.</p>
-				<label class="flex items-center gap-2 text-[0.7rem] text-slate-300">
-					<input type="checkbox" class="size-4 accent-pink-300" [checked]="crisp()" (change)="setCrisp($any($event.target).checked)" />
+				<p class="text-xs text-slate-400">The longest side of the picture, in pixels (at most {{ maxSize }}, the whole grid). Parts of the picture that are see-through stay empty.</p>
+				<label class="flex items-center gap-2 text-xs text-slate-300">
+					<input type="checkbox" class="size-4 accent-(--accent)" [checked]="crisp()" (change)="setCrisp($any($event.target).checked)" />
 					Sharp edges <span class="text-slate-400">(for pixel art; leave it off for photos)</span>
 				</label>
 				<div class="flex flex-wrap gap-2">
-					<button type="button" class="cursor-pointer rounded-full border border-slate-300/40 bg-slate-400/20 px-3 py-1.5 text-[0.7rem] font-semibold text-slate-50 uppercase" (click)="acceptPicture()">Keep</button>
-					<button type="button" class="cursor-pointer rounded-full border border-slate-400/25 px-3 py-1.5 text-[0.7rem] font-semibold text-slate-300 uppercase hover:bg-slate-400/10" (click)="chooseAgain()">Change part</button>
-					<button type="button" class="cursor-pointer rounded-full border border-slate-400/25 px-3 py-1.5 text-[0.7rem] font-semibold text-slate-300 uppercase hover:bg-slate-400/10" (click)="cancelPicture()">Discard picture</button>
+					<button type="button" class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold" (click)="acceptPicture()">Keep</button>
+					<button type="button" class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold" (click)="chooseAgain()">Change part</button>
+					<button type="button" class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold" (click)="cancelPicture()">Discard picture</button>
 				</div>
 			</div>
 		}
 
 		@if (pictureProblem(); as text) {
-			<p class="text-[0.7rem] text-rose-200" role="alert">{{ text }}</p>
+			<p class="text-xs text-(--login-error)" role="alert">{{ text }}</p>
 		}
 
 		<!-- The costumes: drawings of the same object that the blocks switch between to animate it. -->
-		<div class="flex flex-col gap-2 rounded-xl border border-slate-400/25 bg-slate-400/10 p-2.5" role="group" aria-label="Costumes">
+		<div class="pixel-frame pixel-card flex flex-col gap-2 p-2.5" role="group" aria-label="Costumes">
 			<div class="flex items-center justify-between gap-2">
-				<span class="text-[0.7rem] font-bold tracking-[0.08em] text-slate-400 uppercase">Costumes</span>
-				<button type="button" class="cursor-pointer rounded-full border border-slate-400/25 px-3 py-1 text-[0.7rem] font-semibold text-slate-300 uppercase hover:bg-slate-400/10" title="A new costume starts as a copy of this one" (click)="addCostume()">+ Copy</button>
+				<span class="font-display text-sm font-semibold text-slate-300">Costumes</span>
+				<button type="button" class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold" title="A new costume starts as a copy of this one" (click)="addCostume()">+ Copy</button>
 			</div>
 			<ul class="flex gap-1.5 overflow-x-auto pb-1" role="list">
 				@for (look of costumeLooks(); track $index) {
 					<li class="shrink-0">
 						<button
 							type="button"
-							class="flex w-16 cursor-pointer flex-col items-center gap-1 rounded-lg border p-1 transition duration-150"
-							[class]="$index === current() ? 'border-pink-300 bg-slate-400/20' : 'border-slate-400/20 hover:bg-slate-400/10'"
+							class="pixel-frame pixel-quiet flex w-16 flex-col items-center gap-1 p-1 [--frame-size:2px]"
 							[attr.aria-pressed]="$index === current()"
 							(click)="showCostume($index)"
 						>
-							<app-object-preview class="h-10 w-full rounded bg-slate-900" [object]="look" />
+							<app-object-preview class="h-10 w-full bg-led-panel" [object]="look" />
 							<span class="w-full truncate text-center text-[0.65rem] text-slate-200" [title]="look.name">{{ $index + 1 }}. {{ look.name }}</span>
 						</button>
 					</li>
@@ -93,32 +90,32 @@
 				<div class="flex flex-wrap items-center gap-2">
 					<input
 						type="text"
-						class="min-w-0 flex-1 rounded-lg border border-slate-400/20 bg-slate-900/90 px-2 py-1 text-[0.76rem] text-slate-50"
+						class="pixel-frame pixel-field min-w-0 flex-1 px-2 py-1 text-sm"
 						aria-label="Name of the costume"
 						[value]="costumeName()"
 						(input)="costumeName.set($any($event.target).value)"
 						(keydown.enter)="$event.preventDefault(); saveCostumeName()"
 					/>
-					<button type="button" class="cursor-pointer rounded-full border border-slate-300/40 bg-slate-400/20 px-3 py-1 text-[0.7rem] font-semibold text-slate-50 uppercase disabled:cursor-default disabled:opacity-40" [disabled]="costumeNameProblem() !== null" (click)="saveCostumeName()">Save</button>
-					<button type="button" class="cursor-pointer rounded-full border border-slate-400/25 px-3 py-1 text-[0.7rem] font-semibold text-slate-300 uppercase hover:bg-slate-400/10" (click)="costumeName.set(null)">Cancel</button>
+					<button type="button" class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold" [disabled]="costumeNameProblem() !== null" (click)="saveCostumeName()">Save</button>
+					<button type="button" class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold" (click)="costumeName.set(null)">Cancel</button>
 				</div>
 				@if (costumeNameProblem(); as text) {
-					<p class="text-[0.7rem] text-rose-200" role="alert">{{ text }}</p>
+					<p class="text-xs text-(--login-error)" role="alert">{{ text }}</p>
 				}
 			} @else {
 				<div class="flex flex-wrap items-center gap-1.5">
-					<button type="button" class="cursor-pointer rounded-full border border-slate-400/25 px-2.5 py-1 text-[0.7rem] text-slate-300 hover:bg-slate-400/10 disabled:cursor-default disabled:opacity-30" aria-label="Move the costume left" [disabled]="0 === current()" (click)="moveCurrentCostume(-1)">◀</button>
-					<button type="button" class="cursor-pointer rounded-full border border-slate-400/25 px-2.5 py-1 text-[0.7rem] text-slate-300 hover:bg-slate-400/10 disabled:cursor-default disabled:opacity-30" aria-label="Move the costume right" [disabled]="current() === costumes().length - 1" (click)="moveCurrentCostume(1)">▶</button>
-					<button type="button" class="cursor-pointer rounded-full border border-slate-400/25 px-3 py-1 text-[0.7rem] font-semibold text-slate-300 uppercase hover:bg-slate-400/10" (click)="startCostumeRename()">Rename</button>
-					<button type="button" class="cursor-pointer rounded-full border border-slate-400/25 px-3 py-1 text-[0.7rem] font-semibold text-slate-300 uppercase hover:bg-slate-400/10 disabled:cursor-default disabled:opacity-30" [disabled]="costumes().length < 2" (click)="removeCostume()">Remove</button>
+					<button type="button" class="pixel-frame pixel-quiet grid size-8 place-items-center [--frame-size:2px]" aria-label="Move the costume left" [disabled]="0 === current()" (click)="moveCurrentCostume(-1)"><app-pixel-icon name="back" class="h-3 w-2" /></button>
+					<button type="button" class="pixel-frame pixel-quiet grid size-8 place-items-center [--frame-size:2px]" aria-label="Move the costume right" [disabled]="current() === costumes().length - 1" (click)="moveCurrentCostume(1)"><app-pixel-icon name="next" class="h-3 w-2" /></button>
+					<button type="button" class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold" (click)="startCostumeRename()">Rename</button>
+					<button type="button" class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold" [disabled]="costumes().length < 2" (click)="removeCostume()">Remove</button>
 				</div>
 			}
-			<p class="text-[0.7rem] text-slate-400">The object starts with the first costume. Switch them in a program with "Change costume to" and "Next costume" to animate it.</p>
+			<p class="text-xs text-slate-400">The object starts with the first costume. Switch them in a program with "Change costume to" and "Next costume" to animate it.</p>
 		</div>
 
 		<!-- The canvas: a grid of pixels. The highlighted one in the middle is the object itself. -->
 		<div
-			class="grid touch-none gap-px rounded-xl border border-slate-400/25 bg-slate-400/20 p-px select-none"
+			class="pixel-frame pixel-card grid touch-none gap-px bg-slate-400/20 p-px select-none"
 			[style.grid-template-columns]="'repeat(' + grid + ', minmax(0, 1fr))'"
 			role="group"
 			aria-label="Pixels of the object. The highlighted one in the middle is the object itself."
@@ -137,16 +134,16 @@
 				></div>
 			}
 		</div>
-		<p class="text-[0.7rem] text-slate-400">The highlighted pixel is the object itself: blocks move it, and the pixels around it follow. Paint around it to give it a shape.</p>
+		<p class="text-xs text-slate-400">The highlighted pixel is the object itself: blocks move it, and the pixels around it follow. Paint around it to give it a shape.</p>
 
 	}
 
 	@if (problem(); as text) {
-		<p class="text-[0.7rem] text-rose-200" role="alert">{{ text }}</p>
+		<p class="text-xs text-(--login-error)" role="alert">{{ text }}</p>
 	}
 
 	<div class="flex gap-2">
-		<button type="submit" class="flex-1 cursor-pointer rounded-full bg-[linear-gradient(135deg,#f9a8d4,#a5b4fc,#86efac)] px-4 py-2 text-[0.76rem] font-bold tracking-[0.04em] text-[#0f172a] uppercase disabled:cursor-default disabled:opacity-40" [disabled]="problem() !== null">{{ object() ? 'Save' : 'Create object' }}</button>
-		<button type="button" class="cursor-pointer rounded-full border border-slate-400/25 px-4 py-2 text-[0.76rem] font-semibold text-slate-300 uppercase hover:bg-slate-400/10" (click)="cancelled.emit()">Cancel</button>
+		<button type="submit" class="pixel-frame pixel-button inline-flex h-10 cursor-pointer items-center justify-center px-4 font-display text-base font-bold flex-1 disabled:cursor-default disabled:opacity-40" [disabled]="problem() !== null">{{ object() ? 'Save' : 'Create object' }}</button>
+		<button type="button" class="pixel-frame pixel-quiet h-10 px-4 font-display text-base font-semibold" (click)="cancelled.emit()">Cancel</button>
 	</div>
 </form>
