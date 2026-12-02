@@ -12,6 +12,7 @@ import { CreationsService } from '../../services/middle/creations.service';
 import { FeedService } from '../../services/middle/feed.service';
 import { PixelWipeService } from '../../services/pixel-wipe.service';
 import { SnackbarService } from '../../services/snackbar.service';
+import { Theme, ThemeService } from '../../services/theme.service';
 import { AnimationRowComponent } from './animation-row.component';
 import { CommunityAnimation, EMPTY_SECTIONS, HomeSection, artFor } from './home-data';
 import { TopAnimationComponent } from './top-animation.component';
@@ -37,6 +38,50 @@ const PRAISES = [
 ];
 
 /**
+ * Side, in CSS pixels, of the pixels the stage thins out in at its bottom. The same as those of
+ * the glow that follows the mouse.
+ */
+const FRINGE_CELL = 14;
+
+/**
+ * Part of the pixels drawn in each row below the stage, from the top: fewer and fewer, so the
+ * stage thins out into the page.
+ */
+const FRINGE_ROWS = [ 0.85, 0.55, 0.3, 0.12 ];
+
+/**
+ * Columns of pixels in the drawing of the fringe, which repeats along the width of the page.
+ */
+const FRINGE_COLUMNS = 61;
+
+/**
+ * The pixels below the stage, as a mask: a picture of `FRINGE_COLUMNS` by as many rows as
+ * `FRINGE_ROWS`, which repeats sideways. The pixels are chosen by a fixed random sequence, so they
+ * are the same on every visit.
+ */
+const FRINGE = (() => {
+	let seed = 7;
+	const random = (): number => {
+		seed = (seed * 16807) % 2147483647;
+
+		return seed / 2147483647;
+	};
+	const squares: string[] = [];
+
+	FRINGE_ROWS.forEach((share, row) => {
+		for (let column = 0; column < FRINGE_COLUMNS; column++)
+			if (share > random())
+				squares.push(`M${column * FRINGE_CELL} ${row * FRINGE_CELL}h${FRINGE_CELL}v${FRINGE_CELL}h-${FRINGE_CELL}z`);
+	});
+
+	const width = FRINGE_COLUMNS * FRINGE_CELL;
+	const height = FRINGE_ROWS.length * FRINGE_CELL;
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><path d="${squares.join('')}"/></svg>`;
+
+	return { mask: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, size: `${width}px ${height}px`, height };
+})();
+
+/**
  * Milliseconds the mascot keeps a mood after reacting to something, before it calms down again.
  */
 const MOOD_TIME = 1600;
@@ -58,9 +103,14 @@ const MOOD_TIME = 1600;
 })
 export class HomePage {
 	/**
-	 * The top animation, shown big above the rows, or null when there is none.
+	 * The top animation, shown big above the rows, or null when there is none. Its video is the one
+	 * recorded over the background of the theme, which is the color of the stage it is shown on.
 	 */
-	protected readonly top = signal<CommunityAnimation | null>(null);
+	protected readonly top = computed(() => {
+		const creation = this.topCreation();
+
+		return creation ? this.toAnimation(creation, this.theme()) : null;
+	});
 
 	/**
 	 * True when the user likes the top animation.
@@ -88,6 +138,11 @@ export class HomePage {
 		{ id: 'nuevas', title: 'Nuevas animaciones', animations: this.newest() ?? [], loading: null === this.newest() },
 		...EMPTY_SECTIONS,
 	]);
+
+	/**
+	 * The mask of the pixels the stage thins out in at its bottom, its size and its height.
+	 */
+	protected readonly fringe = FRINGE;
 
 	/**
 	 * The animations the user liked, by their ID. It starts with the ones the API says they liked,
@@ -149,6 +204,16 @@ export class HomePage {
 	private readonly wipe = inject(PixelWipeService);
 
 	/**
+	 * The top creation as the API gave it, or null when there is none.
+	 */
+	private readonly topCreation = signal<FeedCreation | null>(null);
+
+	/**
+	 * The theme of the app, which chooses the video of the top animation.
+	 */
+	private readonly theme = inject(ThemeService).theme;
+
+	/**
 	 * Router for navigating to the animation details page.
 	 */
 	private readonly router = inject(Router);
@@ -188,7 +253,7 @@ export class HomePage {
 
 		this.feed.topCreation().subscribe({
 			next: (creation) => {
-				this.top.set(creation ? this.toAnimation(creation) : null);
+				this.topCreation.set(creation);
 				this.topLoading.set(false);
 				this.noteLikes(creation ? [ creation ] : []);
 			},
@@ -325,9 +390,11 @@ export class HomePage {
 	/**
 	 * A creation of the feed as the card shows it. Its likes are the ones of other people, since the
 	 * card adds the user's own while they like it. There are no categories in the API yet, so that
-	 * gets a stand-in, and so does the thumbnail of a creation that has none (its `art`).
+	 * gets a stand-in, and so does the thumbnail of a creation that has none (its `art`). Its video
+	 * is the one recorded over the background of `theme`: the dark one for the cards of the rows,
+	 * whose expanded card is a dark screen in both themes.
 	 */
-	private toAnimation (creation: FeedCreation): CommunityAnimation {
+	private toAnimation (creation: FeedCreation, theme: Theme = 'dark'): CommunityAnimation {
 		const token = this.session.accessToken();
 
 		return {
@@ -336,10 +403,7 @@ export class HomePage {
 			description: creation.description,
 			author: creation.authorUsername,
 			authorPhoto: creation.authorPhoto,
-			/**
-			 * The dark recording in both themes: the expanded card is a dark screen in both.
-			 */
-			video: creation.hasVideo ? this.creations.videoUrl({ id: creation.id, token, theme: 'dark' }) : null,
+			video: creation.hasVideo ? this.creations.videoUrl({ id: creation.id, token, theme }) : null,
 			thumbnail: creation.hasVideo ? this.creations.thumbnailUrl({ id: creation.id, token }) : null,
 			likes: creation.likes - (creation.likedByViewer ? 1 : 0),
 			createdAt: creation.createdAt.slice(0, 10),

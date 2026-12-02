@@ -1,21 +1,32 @@
-<div>
-	<main class="mx-auto flex max-w-340 flex-col gap-6 px-4 pt-8 pb-28 sm:px-10 sm:pt-12 md:pb-16">
-		<!-- The title on the left and the button to make an animation on the right. -->
-		<div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
-			<h1 class="pixel-outline font-display text-[clamp(2.1rem,7vw,3.25rem)] leading-none font-bold [--outline-color:var(--login-outline)] [--outline-extra:3px_4px_0_var(--login-outline)] [--outline-size:2px]">Animaciones de la comunidad</h1>
-			<a appWipeLink="/editor" class="pixel-frame pixel-button inline-flex h-15 w-full cursor-pointer items-center justify-center gap-3 px-8 font-display text-[1.45rem] font-bold sm:w-auto">
-				<svg viewBox="0 0 7 7" class="size-5" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M3 0h1v7H3z M0 3h7v1H0z" /></svg>
-				Crear animación
-			</a>
+<main>
+	<!-- The stage: a band across the whole width, the color the videos are recorded over, so the cube of the top animation floats on it. It holds the title and the top animation; the rows come after it. -->
+	<div class="relative">
+		<!-- Its background is a layer of its own, under the pixel glow, so the glow shows on it as on the rest of the page. Below it, rows of pixels thin out into the page, so the stage does not end in a hard line. -->
+		<div class="stage absolute inset-0 -z-20" aria-hidden="true">
+			<div class="absolute inset-x-0 top-full bg-(--stage) [mask-repeat:repeat-x]" [style.height.px]="fringe.height" [style.mask-image]="fringe.mask" [style.mask-size]="fringe.size"></div>
 		</div>
 
-		<!-- The top animation, big, with the mascot praising it on its right, above its details. Its bubble is one line, as wide as what it says. -->
-		<app-top-animation class="mb-4" [animation]="top()" [loading]="topLoading()" [liked]="topLiked()" (viewed)="viewTop()" (toggled)="likeTop()">
-			<app-mascot-says class="w-fit max-w-full" size="small" [mood]="mood()">
-				<p class="truncate text-[0.95rem] leading-snug font-bold">{{ greeting() }}</p>
-			</app-mascot-says>
-		</app-top-animation>
+		<div class="mx-auto flex max-w-340 flex-col gap-8 px-4 pt-8 pb-10 sm:px-10 sm:pt-12 md:pb-12">
+			<!-- The title on the left and the button to make an animation on the right. -->
+			<div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+				<h1 class="pixel-outline font-display text-[clamp(2.1rem,7vw,3.25rem)] leading-none font-bold [--outline-color:var(--login-outline)] [--outline-extra:3px_4px_0_var(--login-outline)] [--outline-size:2px]">Animaciones de la comunidad</h1>
+				<a appWipeLink="/editor" class="pixel-frame pixel-button inline-flex h-15 w-full cursor-pointer items-center justify-center gap-3 px-8 font-display text-[1.45rem] font-bold sm:w-auto">
+					<svg viewBox="0 0 7 7" class="size-5" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M3 0h1v7H3z M0 3h7v1H0z" /></svg>
+					Crear animación
+				</a>
+			</div>
 
+			<!-- The top animation, big, with the mascot praising it on its right, above its details. Its bubble is one line, as wide as what it says. -->
+			<app-top-animation [animation]="top()" [loading]="topLoading()" [liked]="topLiked()" (viewed)="viewTop()" (toggled)="likeTop()">
+				<app-mascot-says class="w-fit max-w-full" size="small" [mood]="mood()">
+					<p class="truncate text-[0.95rem] leading-snug font-bold">{{ greeting() }}</p>
+				</app-mascot-says>
+			</app-top-animation>
+		</div>
+	</div>
+
+	<!-- The top padding leaves room for the pixels the stage thins out in, so they do not touch the title of the first row. -->
+	<div class="mx-auto flex max-w-340 flex-col gap-6 px-4 pt-20 pb-28 sm:px-10 md:pb-16">
 		@for (section of sections(); track section.id) {
 			<app-animation-row [id]="section.id" [title]="section.title" [animations]="section.animations" [loading]="section.loading ?? false" [liked]="liked()"
 				[saved]="saved()"
@@ -26,5 +37,5 @@
 				(favoriteToggled)="toggle(favorites, $event)"
 			/>
 		}
-	</main>
-</div>
+	</div>
+</main>

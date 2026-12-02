@@ -12,8 +12,9 @@ import { ART_SIDE, CommunityAnimation, Dot, artOf, formatLikes } from './home-da
 const WAVE_STEP_MS = 90;
 
 /**
- * The top animation of the home page: the most important one, shown above the categories. On the
- * left, a big square card with the animation playing (its video while it is on screen; without one,
+ * The top animation of the home page: the most important one, shown above the categories, on the
+ * stage of the page (the color its video was recorded over). On the left, the animation playing,
+ * big and square, with no frame, so the cube seems to float on the stage (its video while it is on screen; without one,
  * its drawing in LEDs with a wave of light over it). On the right, what goes inside the element
  * (the page puts the mascot there), and below it the name of the animation, its author, its
  * description and a button to see it. Pressing the card sees it too, except on its like button, in
@@ -33,21 +34,23 @@ const WAVE_STEP_MS = 90;
 			@if (loading()) {
 				<!-- The appearance is on the wrapper and the blink on the card, so the two animations of the opacity do not override each other. -->
 				<div class="animate-skeleton-in motion-reduce:animate-none" aria-hidden="true">
-					<div class="pixel-frame aspect-square w-full animate-skeleton-blink bg-led-panel [--frame-color:var(--login-card-line)] [--frame-size:4px] motion-reduce:animate-none"></div>
+					<div class="aspect-square w-full animate-skeleton-blink bg-slate-400/15 motion-reduce:animate-none"></div>
 				</div>
 			} @else if (animation()) {
-				<!-- Pressing the card opens the animation, but the button on the right is what the keyboard and screen readers use to open it: what the card shows is decoration, and only its like button is reached by them. -->
+				<!-- No frame and no background of its own: the video's background is the stage's color, so only the cube shows. The glow that follows the mouse stays off it, since it would show through the blended video. Pressing the card opens the animation, but the button on the right is what the keyboard and screen readers use to open it: what the card shows is decoration, and only its like button is reached by them. -->
 				<div
-					class="group/top pixel-frame relative aspect-square w-full cursor-pointer overflow-hidden bg-led-panel transition-transform duration-150 ease-[steps(2)] [--frame-color:var(--login-card-line)] [--frame-extra:0_18px_36px_-12px_var(--login-drop)] [--frame-size:4px] hover:-translate-y-1 hover:[--frame-color:var(--accent)] motion-reduce:transition-none"
+					class="group/top relative aspect-square w-full cursor-pointer overflow-hidden"
+					data-no-glow
 					(click)="viewed.emit()"
 				>
 					<div class="contents" aria-hidden="true">
 						@if (source(); as video) {
-							<video [appPlayWhenVisible]="video" class="block size-full object-cover" loop muted playsinline (loadeddata)="videoReady.set(true)" (error)="videoFailed.set(true)"></video>
+							<!-- Blended into the stage, so its background takes the light from the top of the stage and only the cube shows: the lighter of the two in the dark theme, the darker in the light one. -->
+							<video [appPlayWhenVisible]="video" class="block size-full object-cover mix-blend-lighten [.light_&]:mix-blend-darken" loop muted playsinline (loadeddata)="videoReady.set(true)" (error)="videoFailed.set(true)"></video>
 
 							<!-- Pixels moving around until the first frame of the video is ready; then they fade out and stop. -->
 							<app-pixel-loader
-								class="absolute inset-0 bg-led-panel transition-[opacity,visibility] duration-300 ease-out motion-reduce:transition-none"
+								class="absolute inset-0 transition-[opacity,visibility] duration-300 ease-out motion-reduce:transition-none"
 								[class]="videoReady() ? 'invisible opacity-0 [&_*]:[animation-play-state:paused]' : 'visible opacity-100'"
 							/>
 						} @else {
@@ -57,11 +60,6 @@ const WAVE_STEP_MS = 90;
 								}
 							</div>
 						}
-
-						<span class="pixel-frame absolute top-3 left-3 inline-flex items-center gap-1.5 bg-black/60 px-2.5 py-1 font-display text-sm font-semibold text-led-yellow [--frame-color:color-mix(in_srgb,var(--color-led-yellow)_55%,transparent)] [--frame-size:2px]">
-							<svg viewBox="0 0 7 7" class="size-3" fill="currentColor" shape-rendering="crispEdges"><path d="M3 0h1v2H3z M0 2h7v1H0z M1 3h5v1H1z M2 4h3v1H2z M1 5h2v1H1z M4 5h2v1H4z M0 6h2v1H0z M5 6h2v1H5z" /></svg>
-							Destacada
-						</span>
 					</div>
 
 					<!-- The likes, in the bottom right corner: a dark see-through box with a pixel border, which lights up pink while the user likes it. Pressing it does not open the animation. -->

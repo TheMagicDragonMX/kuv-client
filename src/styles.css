@@ -423,10 +423,22 @@ body {
 	background-color: var(--page);
 }
 
+/* The stage of the home page: its color with the light coming from the top, like the background of
+   the page has. It goes on a layer under the pixel glow (`-z-20`), so the glow shows on it. */
+@utility stage {
+	background: var(--stage-shine), var(--stage);
+}
+
 /* Dark is the default. Light mode flips the slate scale (all of it but the middle, 500) and the
    light accent shades used as text, so the existing utilities work in both themes. */
 :root {
 	--page: #0b0f14;
+
+	/* The stage at the top of the home page: the same color the preview videos are recorded over
+	   (`PREVIEW_BACKGROUNDS` in `cube/engine/recorder/cube-recorder.ts`), so the cube of a video
+	   seems to float on it. Change both together. */
+	--stage: #090d12;
+	--stage-shine: radial-gradient(circle at top, rgba(96, 165, 250, 0.12), transparent 60%);
 	--page-gradient: radial-gradient(circle at top, rgba(96, 165, 250, 0.12), transparent 38%), linear-gradient(180deg, #111922 0%, #090c10 100%);
 	--editor-gradient: radial-gradient(circle at 70% 50%, #171b22 0%, #0d1016 45%, #07090d 100%);
 	--cube-gradient: radial-gradient(circle at center, #171b22 0%, #0d1016 42%, #07090d 100%);
@@ -444,6 +456,8 @@ body {
 
 :root.light {
 	--page: #f1f5f9;
+	--stage: #eef2f7;
+	--stage-shine: radial-gradient(circle at top, rgba(96, 165, 250, 0.2), transparent 60%);
 	--page-gradient: radial-gradient(circle at top, rgba(96, 165, 250, 0.2), transparent 38%), linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
 	--editor-gradient: radial-gradient(circle at 70% 50%, #ffffff 0%, #eef2f7 45%, #dde4ee 100%);
 	--cube-gradient: radial-gradient(circle at center, #ffffff 0%, #eef2f7 42%, #dde4ee 100%);

@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { ThemeService } from '../../services/theme.service';
-import { CELL, RADIUS, glowCells } from './pixel-glow';
+import { CELL, NO_GLOW, RADIUS, glowCells, holeShare } from './pixel-glow';
 
 /**
  * How fast the glow fades in and out: the part of the way to its target brightness each frame.
@@ -38,7 +38,9 @@ function showsCube (route: ActivatedRouteSnapshot): boolean {
 
 /**
  * A faint pixelated glow that follows the mouse over the page, a decoration in the colors of the
- * LEDs. It lies behind all the content, as part of the background, without catching the mouse, and stays out of pages that show the
+ * LEDs. It lies behind all the content, as part of the background, without catching the mouse, and
+ * fades away from the elements marked with `NO_GLOW` (it would show through a video blended into
+ * the background). It stays out of pages that show the
  * virtual cube, of touch screens and of people who ask for less motion. It goes once in the root
  * component.
  */
@@ -145,14 +147,24 @@ export class PixelGlowComponent {
 			};
 			const resize = (): void => this.fit();
 
+			/**
+			 * The elements the glow stays off move with the page, so it is drawn again.
+			 */
+			const scroll = (): void => {
+				if (this.brightness)
+					this.wake();
+			};
+
 			this.fit();
 			window.addEventListener('pointermove', move, { passive: true });
 			document.addEventListener('mouseout', leave);
 			window.addEventListener('resize', resize);
+			window.addEventListener('scroll', scroll, { passive: true });
 			destroyRef.onDestroy(() => {
 				window.removeEventListener('pointermove', move);
 				document.removeEventListener('mouseout', leave);
 				window.removeEventListener('resize', resize);
+				window.removeEventListener('scroll', scroll);
 
 				if (null !== this.frame)
 					cancelAnimationFrame(this.frame);
@@ -256,8 +268,15 @@ export class PixelGlowComponent {
 
 		context.setTransform(scale, 0, 0, scale, 0, 0);
 
+		const holes = [ ...document.querySelectorAll(`[${NO_GLOW}]`) ].map((element) => element.getBoundingClientRect());
+
 		for (const cell of glowCells(this.position.x, this.position.y)) {
-			context.fillStyle = `rgba(${cell.inner ? look.inner : look.outer}, ${look.most * cell.strength * cell.strength * this.brightness})`;
+			const share = holeShare(cell.x + CELL / 2, cell.y + CELL / 2, holes);
+
+			if (0 >= share)
+				continue;
+
+			context.fillStyle = `rgba(${cell.inner ? look.inner : look.outer}, ${look.most * cell.strength * cell.strength * this.brightness * share})`;
 			context.fillRect(cell.x + GAP / 2, cell.y + GAP / 2, CELL - GAP, CELL - GAP);
 		}
 	}

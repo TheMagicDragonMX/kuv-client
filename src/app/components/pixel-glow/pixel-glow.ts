@@ -26,6 +26,42 @@ export const LEVELS = 4;
 export const INNER = 0.4;
 
 /**
+ * Attribute that keeps the glow off an element (like a video that should look clean): the glow
+ * fades out as it nears it and is not drawn on it.
+ */
+export const NO_GLOW = 'data-no-glow';
+
+/**
+ * How far from an element with `NO_GLOW` the glow starts to fade, in CSS pixels.
+ */
+export const HOLE_FADE = 3 * CELL;
+
+/**
+ * A rectangle of the window, in CSS pixels, as `getBoundingClientRect` gives it.
+ */
+export type GlowHole = {
+	/**
+	 * Left edge.
+	 */
+	left: number;
+
+	/**
+	 * Top edge.
+	 */
+	top: number;
+
+	/**
+	 * Right edge.
+	 */
+	right: number;
+
+	/**
+	 * Bottom edge.
+	 */
+	bottom: number;
+};
+
+/**
  * A square that lights up.
  */
 export type GlowCell = {
@@ -69,4 +105,21 @@ export function glowCells (centerX: number, centerY: number): GlowCell[] {
 		}
 
 	return cells;
+}
+
+/**
+ * How much of its brightness the square at a point keeps near the elements the glow stays off:
+ * nothing over them, all of it from `HOLE_FADE` away, and in between steps of `1 / LEVELS`, so the
+ * edge stays pixelated.
+ */
+export function holeShare (x: number, y: number, holes: readonly GlowHole[]): number {
+	let share = 1;
+
+	for (const hole of holes) {
+		const distance = Math.hypot(Math.max(hole.left - x, 0, x - hole.right), Math.max(hole.top - y, 0, y - hole.bottom));
+
+		share = Math.min(share, Math.floor(Math.min(distance / HOLE_FADE, 1) * LEVELS) / LEVELS);
+	}
+
+	return share;
 }

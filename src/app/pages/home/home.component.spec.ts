@@ -7,6 +7,7 @@ import { environment } from '@environment';
 import { FeedCreation } from '../../models';
 import { CurrentUser } from '../../services/current-user.service';
 import { SnackbarService } from '../../services/snackbar.service';
+import { ThemeService } from '../../services/theme.service';
 import { EMPTY_SECTIONS } from './home-data';
 import { HomePage } from './home.component';
 
@@ -231,6 +232,23 @@ describe('HomePage', () => {
 			expect(bubble.textContent).toContain('¿Qué te parece? Impresionante, ¿no?');
 			expect(bubble.classList.contains('truncate')).toBe(true);
 			vi.restoreAllMocks();
+		});
+
+		it('plays the video recorded over the background of the theme, which is the color of the stage', () => {
+			const { fixture, element } = createPage(CREATIONS, CREATIONS[0]);
+			const theme = TestBed.inject(ThemeService);
+			const video = (): string => element.querySelector('app-top-animation video')?.getAttribute('src') ?? '';
+			const first = theme.theme();
+
+			expect(video()).toContain(`theme=${first}`);
+
+			theme.toggle();
+			fixture.detectChanges();
+
+			expect(video()).toContain(`theme=${theme.theme()}`);
+			expect(theme.theme()).not.toBe(first);
+			expect(element.querySelector('app-animation-card video')?.getAttribute('src') ?? 'theme=dark').toContain('theme=dark');
+			theme.toggle();
 		});
 
 		it('says when its author wrote no description, and draws its LEDs when it has no video', () => {

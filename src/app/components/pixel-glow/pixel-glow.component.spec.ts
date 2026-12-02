@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { CELL, LEVELS, RADIUS, glowCells } from './pixel-glow';
+import { CELL, HOLE_FADE, LEVELS, RADIUS, glowCells, holeShare } from './pixel-glow';
 import { PixelGlowComponent, VIRTUAL_CUBE } from './pixel-glow.component';
 
 /**
@@ -12,6 +12,16 @@ class BlankPage {
 }
 
 describe('the pixel glow', () => {
+	it('stays off the elements marked to keep it off, and fades in steps as it nears them', () => {
+		const hole = { left: 100, top: 100, right: 300, bottom: 300 };
+		const shares = [ 0, HOLE_FADE / 2, HOLE_FADE, 2 * HOLE_FADE ].map((away) => holeShare(300 + away, 200, [ hole ]));
+
+		expect(holeShare(200, 200, [ hole ])).toBe(0);
+		expect(shares).toEqual([ 0, 0.5, 1, 1 ]);
+		expect(shares.every((share) => Number.isInteger(share * LEVELS))).toBe(true);
+		expect(holeShare(200, 200, [])).toBe(1);
+	});
+
 	it('lights squares on the grid, brightest in the middle and in a few steps', () => {
 		const cells = glowCells(200, 200);
 		const middle = cells.find((cell) => 200 >= cell.x && 200 < cell.x + CELL && 200 >= cell.y && 200 < cell.y + CELL);
