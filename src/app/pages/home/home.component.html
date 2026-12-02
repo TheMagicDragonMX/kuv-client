@@ -16,10 +16,10 @@
 				</a>
 			</div>
 
-			<!-- The top animation, big, with the mascot praising it on its right, above its details. Its bubble is one line, as wide as what it says. -->
+			<!-- The top animation, big, with the mascot praising it from the top of its video. Its bubble is one line, as wide as what it says. -->
 			<app-top-animation [animation]="top()" [loading]="topLoading()" [liked]="topLiked()" (viewed)="viewTop()" (toggled)="likeTop()">
-				<app-mascot-says class="w-fit max-w-full" size="small" [mood]="mood()">
-					<p class="truncate text-[0.95rem] leading-snug font-bold">{{ greeting() }}</p>
+				<app-mascot-says class="w-fit max-w-full" size="tiny" [mood]="mood()">
+					<p class="truncate text-[0.8rem] leading-snug font-bold">{{ praise }}</p>
 				</app-mascot-says>
 			</app-top-animation>
 		</div>

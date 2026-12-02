@@ -6,7 +6,6 @@ import { MascotSaysComponent } from '../../components/mascot-says/mascot-says.co
 import { WipeLinkDirective } from '../../components/wipe-link.directive';
 import { FeedCreation } from '../../models';
 import { AuthSession } from '../../services/auth-session.service';
-import { CurrentUser } from '../../services/current-user.service';
 import { MenuSoundService } from '../../services/menu-sound.service';
 import { CreationsService } from '../../services/middle/creations.service';
 import { FeedService } from '../../services/middle/feed.service';
@@ -88,7 +87,7 @@ const MOOD_TIME = 1600;
 
 /**
  * The home page: the animations the community made for the cube, and the way to make one's own.
- * Below the title is the top animation, big, with the mascot next to it; below that, rows to look
+ * Below the title is the top animation, big, with the mascot over it; below that, rows to look
  * through. The first row has the newest animations, which come from the API; the other rows have
  * no endpoint yet, so they are empty. It looks like the menus of the login: the mascot greets the
  * user from its bubble and reacts to what they do, the buttons have pixel borders and every action
@@ -166,27 +165,10 @@ export class HomePage {
 	protected readonly mood = signal<MascotMood>('calm');
 
 	/**
-	 * What the mascot says, on one line: a phrase praising the top animation, or while there is
-	 * none, hello to the user (by name, once their profile is known).
+	 * What the mascot says over the top animation, on one line: a phrase praising it, picked at
+	 * random when the page opens.
 	 */
-	protected readonly greeting = computed(() => {
-		if (this.top())
-			return this.praise;
-
-		const name = this.me()?.username;
-
-		return `¡Hola${name ? `, ${name}` : ''}!`;
-	});
-
-	/**
-	 * The phrase the mascot praises the top animation with, picked at random when the page opens.
-	 */
-	private readonly praise = PRAISES[Math.floor(Math.random() * PRAISES.length)];
-
-	/**
-	 * The signed-in user's profile, which the header asks for.
-	 */
-	private readonly me = inject(CurrentUser).profile;
+	protected readonly praise = PRAISES[Math.floor(Math.random() * PRAISES.length)];
 
 	/**
 	 * Shows the user a short message.

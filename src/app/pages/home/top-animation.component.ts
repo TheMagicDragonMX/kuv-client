@@ -14,14 +14,15 @@ const WAVE_STEP_MS = 90;
 /**
  * The top animation of the home page: the most important one, shown above the categories, on the
  * stage of the page (the color its video was recorded over). On the left, the animation playing,
- * big and square, with no frame, so the cube seems to float on the stage (its video while it is on screen; without one,
- * its drawing in LEDs with a wave of light over it). On the right, what goes inside the element
- * (the page puts the mascot there), and below it the name of the animation, its author, its
- * description and a button to see it. Pressing the card sees it too, except on its like button, in
- * the bottom right corner, which shows its likes and likes it or takes the like back.
+ * big and square, with no frame, so the cube seems to float on the stage (its video while it is on
+ * screen; without one, its drawing in LEDs with a wave of light over it). Over its top, in the
+ * middle, floats what goes inside the element (the page puts the mascot there). On the right, the
+ * name of the animation, its author, its description, and side by side a button to see it and a
+ * like button, which shows its likes and likes it or takes the like back. Pressing the card sees
+ * it too.
  *
  * While the animation is being fetched the card and the text are blinking skeletons, like the
- * cards of the rows. When there is no top animation only what goes inside the element is shown.
+ * cards of the rows. When there is no top animation nothing is shown.
  */
 @Component({
 	selector: 'app-top-animation',
@@ -37,7 +38,7 @@ const WAVE_STEP_MS = 90;
 					<div class="aspect-square w-full animate-skeleton-blink bg-slate-400/15 motion-reduce:animate-none"></div>
 				</div>
 			} @else if (animation()) {
-				<!-- No frame and no background of its own: the video's background is the stage's color, so only the cube shows. The glow that follows the mouse stays off it, since it would show through the blended video. Pressing the card opens the animation, but the button on the right is what the keyboard and screen readers use to open it: what the card shows is decoration, and only its like button is reached by them. -->
+				<!-- No frame and no background of its own: the video's background is the stage's color, so only the cube shows. The glow that follows the mouse stays off it, since it would show through the blended video. Pressing the card opens the animation, but the button on the right is what the keyboard and screen readers use to open it: what the card shows is decoration. -->
 				<div
 					class="group/top relative aspect-square w-full cursor-pointer overflow-hidden"
 					data-no-glow
@@ -62,25 +63,14 @@ const WAVE_STEP_MS = 90;
 						}
 					</div>
 
-					<!-- The likes, in the bottom right corner: a dark see-through box with a pixel border, which lights up pink while the user likes it. Pressing it does not open the animation. -->
-					<button
-						type="button"
-						class="pixel-frame absolute right-3 bottom-3 inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 px-3.5 font-bold transition duration-150 ease-[steps(2)] [--frame-size:3px] hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white focus-visible:outline-dashed motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-						[class]="liked() ? 'bg-led-pink/25 text-led-pink [--frame-color:color-mix(in_srgb,var(--color-led-pink)_60%,transparent)]' : 'bg-black/55 text-white/85 [--frame-color:rgba(255,255,255,0.25)] hover:bg-black/70 hover:text-white'"
-						[attr.aria-pressed]="liked()"
-						[attr.aria-label]="'Me gusta: ' + animation()?.title + ', ' + likes()"
-						[title]="liked() ? 'Te gusta' : 'Me gusta'"
-						(click)="$event.stopPropagation(); toggled.emit()"
-					>
-						<svg viewBox="0 0 7 6" class="h-[15px] w-[18px]" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="heart" /></svg>
-						{{ likes() }}
-					</button>
+					<!-- What goes inside the element (the mascot, praising the animation) floats over the top of the video, in the middle. It lets the pointer through, so pressing it opens the animation too. -->
+					<div class="pointer-events-none absolute inset-x-3 top-8 flex justify-center">
+						<ng-content />
+					</div>
 				</div>
 			}
 
 			<div class="flex min-w-0 flex-col gap-6">
-				<ng-content />
-
 				@if (loading()) {
 					<div class="flex animate-skeleton-in flex-col gap-4 motion-reduce:animate-none" role="status">
 						<span class="sr-only">Cargando la animación destacada…</span>
@@ -97,11 +87,25 @@ const WAVE_STEP_MS = 90;
 							<span class="truncate"><span class="font-normal opacity-75">por</span> {{ top.author }}</span>
 						</span>
 						<p class="line-clamp-5 max-w-prose leading-relaxed whitespace-pre-line" [class.opacity-85]="!!top.description" [class.italic]="!top.description" [class.opacity-60]="!top.description">{{ top.description || 'Su autor no escribió una descripción.' }}</p>
-						<!-- A quiet button, see-through with a faint pixel border that lights up in the accent under the pointer, so it does not compete with the animation. -->
-						<button type="button" class="pixel-frame mt-1 inline-flex h-13 w-full cursor-pointer items-center justify-center gap-3 bg-slate-400/10 px-7 font-display text-[1.2rem] font-bold transition-colors duration-150 [--frame-color:var(--login-card-line)] [--frame-size:3px] hover:bg-slate-400/20 hover:[--frame-color:var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--login-focus) focus-visible:outline-dashed motion-reduce:transition-none sm:w-auto" (click)="viewed.emit()">
-							<svg viewBox="0 0 5 7" class="h-4 w-3" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v7H0z M1 1h1v5H1z M2 2h1v3H2z M3 3h1v1H3z" /></svg>
-							Ver animación<span class="sr-only">: {{ top.title }}</span>
-						</button>
+						<!-- The actions, side by side and as tall as each other: quiet buttons, see-through with a faint pixel border, so they do not compete with the animation. The border lights up in the accent under the pointer; the like button turns the color of the likes while the user likes it. -->
+						<div class="mt-1 flex w-full items-stretch gap-3 sm:w-auto">
+							<button type="button" class="pixel-frame inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 bg-slate-400/10 px-3.5 font-display text-base font-bold transition-colors duration-150 [--frame-color:var(--login-card-line)] [--frame-size:3px] hover:bg-slate-400/20 hover:[--frame-color:var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--login-focus) focus-visible:outline-dashed motion-reduce:transition-none sm:flex-none" (click)="viewed.emit()">
+								<svg viewBox="0 0 5 7" class="h-3.5 w-2.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v7H0z M1 1h1v5H1z M2 2h1v3H2z M3 3h1v1H3z" /></svg>
+								Ver animación<span class="sr-only">: {{ top.title }}</span>
+							</button>
+							<button
+								type="button"
+								class="pixel-frame inline-flex h-9 min-w-9 cursor-pointer items-center justify-center gap-1.5 px-2.5 font-display text-base font-bold transition-colors duration-150 [--frame-size:3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--login-focus) focus-visible:outline-dashed motion-reduce:transition-none"
+								[class]="liked() ? 'bg-[color-mix(in_srgb,var(--like)_15%,transparent)] text-like [--frame-color:color-mix(in_srgb,var(--like)_60%,transparent)]' : 'bg-slate-400/10 [--frame-color:var(--login-card-line)] hover:bg-slate-400/20 hover:[--frame-color:var(--accent)]'"
+								[attr.aria-pressed]="liked()"
+								[attr.aria-label]="'Me gusta: ' + top.title + ', ' + likes()"
+								[title]="liked() ? 'Te gusta' : 'Me gusta'"
+								(click)="toggled.emit()"
+							>
+								<svg viewBox="0 0 7 6" class="h-3.5 w-4" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="heart" /></svg>
+								{{ likes() }}
+							</button>
+						</div>
 					</div>
 				}
 			</div>

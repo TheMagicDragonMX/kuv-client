@@ -5,7 +5,6 @@ import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { environment } from '@environment';
 import { FeedCreation } from '../../models';
-import { CurrentUser } from '../../services/current-user.service';
 import { SnackbarService } from '../../services/snackbar.service';
 import { ThemeService } from '../../services/theme.service';
 import { EMPTY_SECTIONS } from './home-data';
@@ -114,18 +113,6 @@ describe('HomePage', () => {
 		expect(link?.getAttribute('href')).toBe('/editor');
 	});
 
-	it('has the mascot greet the user by name once the profile is known', () => {
-		const { fixture, element } = createPage();
-		const bubble = (): string => element.querySelector('app-mascot-says')?.textContent ?? '';
-
-		expect(bubble()).toContain('¡Hola!');
-
-		TestBed.inject(CurrentUser).set({ id: 1, username: 'ana', email: 'ana@example.com', bio: null, photo: null, followers: 0, following: 0, followsYou: false, youFollow: false, isYou: true, isSuperAdmin: false });
-		fixture.detectChanges();
-
-		expect(bubble()).toContain('¡Hola, ana!');
-	});
-
 	it('brings no header of its own: the layout around it has it', () => {
 		const { element } = createPage(CREATIONS);
 
@@ -206,12 +193,12 @@ describe('HomePage', () => {
 	});
 
 	describe('the top animation', () => {
-		it('shows skeletons while it loads, and then the animation big, with its author, its description and the mascot next to it', () => {
+		it('shows skeletons while it loads, and then the animation big, with its author, its description and the mascot over its video', () => {
 			const { fixture, topRequest, element } = createPage();
 			const top = (): HTMLElement => element.querySelector('app-top-animation') as HTMLElement;
 
 			expect(top().querySelector('[role="status"]')?.textContent).toContain('Cargando');
-			expect(top().querySelector('app-mascot-says')).not.toBeNull();
+			expect(top().querySelector('app-mascot-says')).toBeNull();
 
 			topRequest.flush(CREATIONS[0]);
 			fixture.detectChanges();
@@ -221,7 +208,7 @@ describe('HomePage', () => {
 			expect(top().textContent).toContain('lunapixel');
 			expect(top().textContent).toContain('Un corazón rosa que late en cada cara.');
 			expect(top().querySelector('video')?.getAttribute('src')).toContain('/creations/7/video');
-			expect(top().querySelector('app-mascot-says')).not.toBeNull();
+			expect(top().querySelector('.group\\/top app-mascot-says')).not.toBeNull();
 		});
 
 		it('has the mascot praise it with a phrase picked at random, on one line', () => {
@@ -273,10 +260,15 @@ describe('HomePage', () => {
 			expect(spy).toHaveBeenCalledTimes(2);
 		});
 
-		it('shows its likes in a button on the card that likes it without opening it', () => {
+		it('shows its likes in a button next to the one to see it, as tall as it, that likes it without opening it', () => {
 			const { fixture, http, element } = createPage(CREATIONS, CREATIONS[0]);
 			const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-			const button = (): HTMLButtonElement => element.querySelector('app-top-animation .group\\/top button') as HTMLButtonElement;
+			const button = (): HTMLButtonElement => element.querySelector('app-top-animation button[aria-label^="Me gusta"]') as HTMLButtonElement;
+			const see = [ ...element.querySelectorAll('app-top-animation button') ].find((candidate) => candidate.textContent?.includes('Ver animación')) as HTMLButtonElement;
+
+			expect(button().parentElement).toBe(see.parentElement);
+			expect(button().classList.contains('h-9') && see.classList.contains('h-9')).toBe(true);
+			expect(element.querySelector('app-top-animation .group\\/top button')).toBeNull();
 
 			expect(button().getAttribute('aria-pressed')).toBe('true');
 			expect(button().textContent?.trim()).toBe('4');
@@ -294,7 +286,7 @@ describe('HomePage', () => {
 			expect(element.querySelector('app-animation-card button')?.getAttribute('aria-pressed')).toBe('false');
 		});
 
-		it('leaves only the mascot when it cannot be loaded', () => {
+		it('shows nothing when it cannot be loaded', () => {
 			const { fixture, topRequest, element } = createPage();
 			const snackbar = TestBed.inject(SnackbarService);
 
@@ -306,7 +298,7 @@ describe('HomePage', () => {
 			expect(snackbar.messages()[0]?.text).toContain('animación destacada');
 			expect(top.querySelector('h2')).toBeNull();
 			expect(top.querySelector('[role="status"]')).toBeNull();
-			expect(top.querySelector('app-mascot-says')).not.toBeNull();
+			expect(top.querySelector('app-mascot-says')).toBeNull();
 			snackbar.clear();
 		});
 
@@ -315,7 +307,7 @@ describe('HomePage', () => {
 			const top = element.querySelector('app-top-animation') as HTMLElement;
 
 			expect(top.querySelector('h2')).toBeNull();
-			expect(top.querySelector('app-mascot-says')).not.toBeNull();
+			expect(top.querySelector('app-mascot-says')).toBeNull();
 		});
 	});
 });

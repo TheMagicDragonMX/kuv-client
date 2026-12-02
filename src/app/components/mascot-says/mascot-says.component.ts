@@ -1,11 +1,22 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { KuvMascotComponent, MascotMood } from '../kuv-mascot/kuv-mascot.component';
 
 /**
  * How big the mascot and its bubble are: `normal` for a screen where it leads (the login), `small`
- * (a little smaller) for a page where it sits next to other things.
+ * (a little smaller) for a page where it sits next to other things, and `tiny` for when it sits
+ * over something else, like a video.
  */
-export type MascotSize = 'normal' | 'small';
+export type MascotSize = 'normal' | 'small' | 'tiny';
+
+/**
+ * The classes of each size: of the whole (the gap between the mascot and its bubble), of the
+ * mascot and of the bubble.
+ */
+const SIZES: Record<MascotSize, { host: string; mascot: string; bubble: string }> = {
+	normal: { host: 'gap-6 max-[420px]:gap-4.5', mascot: 'w-19 max-[420px]:w-15', bubble: 'px-4.5 py-3.5' },
+	small: { host: 'gap-5 max-[420px]:gap-4', mascot: 'w-15 max-[420px]:w-12', bubble: 'px-4 py-3' },
+	tiny: { host: 'gap-6', mascot: 'w-10', bubble: 'px-3 py-2' },
+};
 
 /**
  * The mascot of Kü-V saying something: the little cube on the left and a speech bubble with a
@@ -17,10 +28,10 @@ export type MascotSize = 'normal' | 'small';
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
 	imports: [ KuvMascotComponent ],
-	host: { class: 'flex items-center', '[class]': '"small" === size() ? "gap-5 max-[420px]:gap-4" : "gap-6 max-[420px]:gap-4.5"' },
+	host: { class: 'flex items-center', '[class]': 'classes().host' },
 	template: `
-		<app-kuv-mascot [class]="'small' === size() ? 'w-15 max-[420px]:w-12' : 'w-19 max-[420px]:w-15'" [mood]="mood()" />
-		<div class="bubble pixel-frame relative min-w-0 flex-1" [class]="'small' === size() ? 'px-4 py-3' : 'px-4.5 py-3.5'">
+		<app-kuv-mascot [class]="classes().mascot" [mood]="mood()" />
+		<div class="bubble pixel-frame relative min-w-0 flex-1" [class]="classes().bubble">
 			<ng-content />
 		</div>
 	`,
@@ -72,4 +83,9 @@ export class MascotSaysComponent {
 	 * How big the mascot and its bubble are.
 	 */
 	readonly size = input<MascotSize>('normal');
+
+	/**
+	 * The classes of the size chosen.
+	 */
+	protected readonly classes = computed(() => SIZES[this.size()]);
 }
