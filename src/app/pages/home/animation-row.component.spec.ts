@@ -31,6 +31,13 @@ describe('AnimationRowComponent', () => {
 		expect(element.querySelectorAll('li')).toHaveLength(3);
 	});
 
+	it('lays the cards out in two lines, filled column by column', () => {
+		const { element } = createRow();
+		const list = element.querySelector('ul') as HTMLElement;
+
+		expect([ 'grid', 'grid-flow-col', 'grid-rows-[auto_auto]' ].every((name) => list.classList.contains(name)), list.className).toBe(true);
+	});
+
 	it('shows one card that says there is nothing, instead of the list, when it has no animations', () => {
 		TestBed.configureTestingModule({ providers: [ provideRouter([]) ] });
 		const fixture = TestBed.createComponent(AnimationRowComponent);
@@ -65,7 +72,8 @@ describe('AnimationRowComponent', () => {
 		expect(skeletons.length).toBeGreaterThan(1);
 		expect(element.querySelector('app-animation-empty-card')).toBeNull();
 		expect(element.querySelector('[role="status"]')?.textContent).toContain('Cargando');
-		expect(skeletons.map((skeleton) => skeleton.style.animationDelay).slice(0, 3)).toEqual([ '0ms', `${SKELETON_STEP_MS}ms`, `${2 * SKELETON_STEP_MS}ms` ]);
+		// A diagonal wave from the top left corner: the cards are filled column by column, two to a column.
+		expect(skeletons.map((skeleton) => skeleton.style.animationDelay).slice(0, 4)).toEqual([ '0ms', `${SKELETON_STEP_MS}ms`, `${SKELETON_STEP_MS}ms`, `${2 * SKELETON_STEP_MS}ms` ]);
 		expect(() => (fixture.componentInstance as unknown as { scroll(direction: 1 | -1): void }).scroll(1)).not.toThrow();
 
 		fixture.componentRef.setInput('animations', COMMUNITY);
@@ -229,7 +237,7 @@ describe('AnimationRowComponent', () => {
 			expect(coversOf(element).map((cover) => cover.getAttribute('tabindex'))).toEqual([ '0', '-1', '-1' ]);
 		});
 
-		it('moves the focus to the next and the previous card with the arrows, and makes it the one Tab reaches', () => {
+		it('moves the focus to the next and the previous card of the same line with the arrows, and makes it the one Tab reaches', () => {
 			const { fixture, element } = createRow();
 			document.body.appendChild(element);
 			const covers = (): HTMLButtonElement[] => coversOf(element);
@@ -239,10 +247,10 @@ describe('AnimationRowComponent', () => {
 			fixture.detectChanges();
 
 			expect(event.defaultPrevented).toBe(true);
-			expect(document.activeElement).toBe(covers()[1]);
-			expect(covers().map((cover) => cover.getAttribute('tabindex'))).toEqual([ '-1', '0', '-1' ]);
+			expect(document.activeElement).toBe(covers()[2]);
+			expect(covers().map((cover) => cover.getAttribute('tabindex'))).toEqual([ '-1', '-1', '0' ]);
 
-			press(covers()[1], 'ArrowLeft');
+			press(covers()[2], 'ArrowLeft');
 			fixture.detectChanges();
 			expect(document.activeElement).toBe(covers()[0]);
 			element.remove();
@@ -270,10 +278,48 @@ describe('AnimationRowComponent', () => {
 			element.remove();
 		});
 
-		it('leaves the up and down arrows to scroll the page', () => {
-			const { element } = createRow();
+		it('moves between the two lines with the up and down arrows, and stays put on the line it is already on', () => {
+			const { fixture, element } = createRow();
+			document.body.appendChild(element);
+			const covers = (): HTMLButtonElement[] => coversOf(element);
 
-			expect(press(coversOf(element)[0], 'ArrowDown').defaultPrevented).toBe(false);
+			covers()[0].focus();
+			press(covers()[0], 'ArrowUp');
+			expect(document.activeElement).toBe(covers()[0]);
+
+			press(covers()[0], 'ArrowDown');
+			fixture.detectChanges();
+			expect(document.activeElement).toBe(covers()[1]);
+
+			press(covers()[1], 'ArrowDown');
+			expect(document.activeElement).toBe(covers()[1]);
+
+			press(covers()[1], 'ArrowRight');
+			fixture.detectChanges();
+			expect(document.activeElement).toBe(covers()[2]);
+
+			// The last column has no card below: down stays on the top one.
+			press(covers()[2], 'ArrowDown');
+			expect(document.activeElement).toBe(covers()[2]);
+
+			press(covers()[2], 'ArrowLeft');
+			press(covers()[0], 'ArrowDown');
+			press(covers()[1], 'ArrowUp');
+			fixture.detectChanges();
+			expect(document.activeElement).toBe(covers()[0]);
+			element.remove();
+		});
+
+		it('leaves the up and down arrows to scroll the page while only the pointer is on a card', () => {
+			const { element } = createRow();
+			document.body.appendChild(element);
+			(document.activeElement as HTMLElement | null)?.blur();
+
+			element.querySelector('app-animation-card')?.dispatchEvent(new PointerEvent('pointerenter'));
+
+			expect(press(document.body, 'ArrowDown').defaultPrevented).toBe(false);
+			expect(press(document.body, 'ArrowUp').defaultPrevented).toBe(false);
+			element.remove();
 		});
 
 		it('goes on from the card under the pointer, without clicking first, and the focus follows', () => {
@@ -369,11 +415,12 @@ describe('AnimationRowComponent', () => {
 			press(coversOf(element)[0], 'ArrowRight');
 			element.remove();
 
-			const least = 500 + 34 * fontSize + 48 - 700;
+			// Right goes to the next card of the same line: the third one.
+			const least = 1000 + 34 * fontSize + 48 - 700;
 
 			expect(scrollTo).toHaveBeenCalledTimes(1);
 			expect(scrollTo.mock.calls[0][0].behavior).toBe('smooth');
-			expect(scrollTo.mock.calls[0][0].left).toBe([ 0, 500, 1000 ].find((stop) => least <= stop && 500 >= stop) ?? 500);
+			expect(scrollTo.mock.calls[0][0].left).toBe([ 0, 500, 1000 ].find((stop) => least <= stop && 1000 >= stop) ?? 1000);
 		});
 	});
 });

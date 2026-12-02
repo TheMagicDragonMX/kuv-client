@@ -12,9 +12,16 @@ import { CommunityAnimation } from './home-data';
 const PAGE_SHARE = 0.8;
 
 /**
- * How many skeleton cards a row shows while its animations load: more than fit on a wide screen.
+ * How many lines of cards a row has. The cards fill them column by column: the first on top, the
+ * second below it, the third on top of the next column, and so on.
  */
-const SKELETON_COUNT = 8;
+const LINES = 2;
+
+/**
+ * How many skeleton cards a row shows while its animations load: more columns than fit on a wide
+ * screen.
+ */
+const SKELETON_COUNT = 8 * LINES;
 
 /**
  * A key that moves between the cards.
@@ -36,25 +43,30 @@ type KeyMove = {
  * The keys that move between the cards.
  */
 const KEY_TARGETS: Record<string, KeyMove> = {
-	ArrowLeft: { to: (from) => from - 1, byPointer: true },
-	ArrowRight: { to: (from) => from + 1, byPointer: true },
+	ArrowLeft: { to: (from) => from - LINES, byPointer: true },
+	ArrowRight: { to: (from) => from + LINES, byPointer: true },
+	ArrowUp: { to: (from) => from - from % LINES, byPointer: false },
+	ArrowDown: { to: (from, last) => Math.min(from - from % LINES + LINES - 1, last), byPointer: false },
 	Home: { to: () => 0, byPointer: false },
 	End: { to: (_, last) => last, byPointer: false },
 };
 
 /**
- * A titled row of animation cards that the user moves through by hand: swiping on a touch screen,
+ * A titled row of animation cards, in two lines that scroll together, that the user moves through
+ * by hand: swiping on a touch screen,
  * with the scroll wheel, with the arrow buttons at the sides of the row (only on devices with a
  * mouse, and only drawn while the pointer is over the row), or from card to card with the keyboard.
  * The row has no scroll bar. Nothing moves by itself, and every card is in the row once.
  *
  * With the keyboard the row is one stop of the Tab key: its current card, which expands as it
- * would under the pointer. The left and right arrow keys move to the card before or after it, one
- * at a time, and the row scrolls, smoothly, so that the expanded card is in view. They move from
- * the card that is open, so the pointer starts it too: once a card has opened under the pointer,
- * the arrows go on from it, without clicking first, and the focus follows. While the focus is in
- * the row, Home and End go to the first and last card (not while only the pointer is on it, where
- * they scroll the page as usual). Tab goes on to the buttons of the expanded card, and then out of
+ * would under the pointer. The left and right arrow keys move to the card before or after it in
+ * the same line (at the end of a row with an odd number of cards, Right from the bottom line goes
+ * to the last card, on top), and the row scrolls, smoothly, so that the expanded card is in view.
+ * They move from the card that is open, so the pointer starts it too: once a card has opened under
+ * the pointer, the arrows go on from it, without clicking first, and the focus follows. While the
+ * focus is in the row, the up and down arrow keys move between the two lines, and Home and End go
+ * to the first and last card (not while only the pointer is on it, where these keys scroll the
+ * page as usual). Tab goes on to the buttons of the expanded card, and then out of
  * the row.
  */
 @Component({
@@ -94,15 +106,15 @@ const KEY_TARGETS: Record<string, KeyMove> = {
 						<svg viewBox="0 0 6 9" class="h-[27px] w-[18px]" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h2v1H0z M1 1h2v1H1z M2 2h2v1H2z M3 3h2v1H3z M4 4h2v1H4z M3 5h2v1H3z M2 6h2v1H2z M1 7h2v1H1z M0 8h2v1H0z" /></svg>
 					</button>
 
-					<!-- The padding leaves room for the lift and shadow of a card, which the scrolling would cut. The scroll bar is hidden: the row moves by swiping, the wheel, the keyboard or the arrows. -->
+					<!-- Two lines of cards, filled column by column. The padding leaves room for the lift and shadow of a card, which the scrolling would cut. The scroll bar is hidden: the row moves by swiping, the wheel, the keyboard or the arrows. -->
 					<ul
 						#scroller
 						role="list"
-						class="flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto overscroll-x-contain px-4 py-6 [scrollbar-width:none] sm:scroll-px-10 sm:px-10 [&::-webkit-scrollbar]:hidden"
+						class="grid auto-cols-max grid-flow-col grid-rows-[auto_auto] snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto overscroll-x-contain px-4 py-6 [scrollbar-width:none] sm:scroll-px-10 sm:px-10 [&::-webkit-scrollbar]:hidden"
 						(scroll)="update()"
 					>
 						@for (animation of animations(); track animation.id) {
-							<li class="w-60 flex-none snap-start sm:w-64">
+							<li class="w-60 snap-start sm:w-64">
 								<app-animation-card class="h-full" [animation]="animation" [current]="$index === current()" [liked]="liked().has(animation.id)"
 									[saved]="saved().has(animation.id)"
 									[favorite]="favorites().has(animation.id)"
@@ -121,10 +133,10 @@ const KEY_TARGETS: Record<string, KeyMove> = {
 				<!-- While the animations load, the row has empty cards that blink, laid out like the list (which they leave in its place when the animations arrive). They do not scroll. -->
 				<div class="-mx-4 overflow-hidden sm:-mx-10" role="status" aria-busy="true">
 					<span class="sr-only">Cargando animaciones…</span>
-					<ul role="list" class="flex gap-4 px-4 py-6 sm:px-10" aria-hidden="true">
+					<ul role="list" class="grid auto-cols-max grid-flow-col grid-rows-[auto_auto] gap-4 px-4 py-6 sm:px-10" aria-hidden="true">
 						@for (skeleton of skeletons; track $index) {
-							<li class="flex-none">
-								<app-animation-skeleton-card [index]="$index" />
+							<li>
+								<app-animation-skeleton-card [step]="waveStep($index)" />
 							</li>
 						}
 					</ul>
@@ -249,6 +261,14 @@ export class AnimationRowComponent {
 			this.animations();
 			this.update();
 		});
+	}
+
+	/**
+	 * When the skeleton card at a position appears: its column plus its line, so they appear in a
+	 * diagonal wave from the top left corner.
+	 */
+	protected waveStep (index: number): number {
+		return Math.floor(index / LINES) + index % LINES;
 	}
 
 	/**

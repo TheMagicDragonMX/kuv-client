@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
 /**
- * Milliseconds between the appearance of two neighbouring skeleton cards, so they show one after
+ * Milliseconds between two steps of the appearance of the skeleton cards, so they show one after
  * the other.
  */
 export const SKELETON_STEP_MS = 90;
 
 /**
  * A card a row shows while its animations are being fetched: the same size, frame and color as an
- * animation card, with nothing inside, blinking softly. It appears a moment after the card before
- * it (its `index` says how long), and its blink starts that much later too, so the light runs along
+ * animation card, with nothing inside, blinking softly. It appears a moment after the cards before
+ * it (its `step` says how long), and its blink starts that much later too, so the light runs along
  * the row. It is decoration: the row says in words that it is loading.
  */
 @Component({
@@ -28,12 +28,12 @@ export const SKELETON_STEP_MS = 90;
 })
 export class AnimationSkeletonCardComponent {
 	/**
-	 * Position of the card in its row, which says how long it waits before appearing.
+	 * When the card appears, counted in steps from the first card of its row.
 	 */
-	readonly index = input(0);
+	readonly step = input(0);
 
 	/**
 	 * Milliseconds the card waits before appearing and blinking.
 	 */
-	protected readonly delay = computed(() => this.index() * SKELETON_STEP_MS);
+	protected readonly delay = computed(() => this.step() * SKELETON_STEP_MS);
 }
