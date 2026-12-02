@@ -3,12 +3,18 @@ import { RouterLink } from '@angular/router';
 import { MenuSoundService } from '../../services/menu-sound.service';
 import { ARROW_ROOM, AnimationCardComponent, PANEL_REM } from './animation-card.component';
 import { AnimationEmptyCardComponent } from './animation-empty-card.component';
+import { AnimationSkeletonCardComponent } from './animation-skeleton-card.component';
 import { CommunityAnimation } from './home-data';
 
 /**
  * Share of the visible width that the arrow buttons scroll by, so the last card seen stays in view.
  */
 const PAGE_SHARE = 0.8;
+
+/**
+ * How many skeleton cards a row shows while its animations load: more than fit on a wide screen.
+ */
+const SKELETON_COUNT = 8;
 
 /**
  * A key that moves between the cards.
@@ -55,7 +61,7 @@ const KEY_TARGETS: Record<string, KeyMove> = {
 	selector: 'app-animation-row',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [ RouterLink, AnimationCardComponent, AnimationEmptyCardComponent ],
+	imports: [ RouterLink, AnimationCardComponent, AnimationEmptyCardComponent, AnimationSkeletonCardComponent ],
 	host: { class: 'block' },
 	template: `
 		<section class="flex flex-col gap-2" [attr.aria-labelledby]="'row-' + id()">
@@ -111,10 +117,22 @@ const KEY_TARGETS: Record<string, KeyMove> = {
 						}
 					</ul>
 				</div>
+			} @else if (loading()) {
+				<!-- While the animations load, the row has empty cards that blink, laid out like the list (which they leave in its place when the animations arrive). They do not scroll. -->
+				<div class="-mx-4 overflow-hidden sm:-mx-10" role="status" aria-busy="true">
+					<span class="sr-only">Cargando animaciones…</span>
+					<ul role="list" class="flex gap-4 px-4 py-6 sm:px-10" aria-hidden="true">
+						@for (skeleton of skeletons; track $index) {
+							<li class="flex-none">
+								<app-animation-skeleton-card [index]="$index" />
+							</li>
+						}
+					</ul>
+				</div>
 			} @else {
 				<!-- With nothing to show, the row has one card that says so. -->
 				<div class="py-6">
-					<app-animation-empty-card [loading]="loading()" />
+					<app-animation-empty-card />
 				</div>
 			}
 		</section>
@@ -137,7 +155,7 @@ export class AnimationRowComponent {
 	readonly animations = input.required<readonly CommunityAnimation[]>();
 
 	/**
-	 * True while the animations are still being fetched, so the empty card says so.
+	 * True while the animations are still being fetched, so the row shows skeleton cards.
 	 */
 	readonly loading = input(false);
 
@@ -175,6 +193,11 @@ export class AnimationRowComponent {
 	 * The user added an animation to their favorites or took it out: its id.
 	 */
 	readonly favoriteToggled = output<string>();
+
+	/**
+	 * One entry for each skeleton card, to draw them with a loop.
+	 */
+	protected readonly skeletons = Array.from({ length: SKELETON_COUNT });
 
 	/**
 	 * True while the row is scrolled all the way to the start.

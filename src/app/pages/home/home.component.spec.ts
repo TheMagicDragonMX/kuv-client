@@ -72,16 +72,18 @@ describe('HomePage', () => {
 		expect(videos[1]).toBeNull();
 	});
 
-	it('says it is loading until the animations arrive, and then that there are none if there are none', () => {
+	it('shows skeleton cards until the animations arrive, and then that there are none if there are none', () => {
 		const { fixture, request, element } = createPage();
-		const first = (): string => element.querySelector('app-animation-row app-animation-empty-card')?.textContent ?? '';
+		const first = (): Element => element.querySelector('app-animation-row') as Element;
 
-		expect(first()).toContain('Cargando');
+		expect(first().querySelectorAll('app-animation-skeleton-card').length).toBeGreaterThan(0);
+		expect(first().querySelector('app-animation-empty-card')).toBeNull();
 
 		request.flush([]);
 		fixture.detectChanges();
 
-		expect(first()).toContain('Aún no hay animaciones');
+		expect(first().querySelector('app-animation-skeleton-card')).toBeNull();
+		expect(first().querySelector('app-animation-empty-card')?.textContent).toContain('Aún no hay animaciones');
 	});
 
 	it('says the animations could not be loaded when the request fails', () => {

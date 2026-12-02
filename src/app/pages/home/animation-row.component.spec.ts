@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { provideRouter } from '@angular/router';
 import { AnimationRowComponent } from './animation-row.component';
+import { SKELETON_STEP_MS } from './animation-skeleton-card.component';
 import { SAMPLE_ANIMATIONS as COMMUNITY } from './home-fixtures';
 
 /**
@@ -43,17 +44,36 @@ describe('AnimationRowComponent', () => {
 		expect(element.querySelectorAll('app-animation-empty-card')).toHaveLength(1);
 		expect(element.querySelector('app-animation-empty-card')?.textContent).toContain('Aún no hay animaciones');
 
-		fixture.componentRef.setInput('loading', true);
-		fixture.detectChanges();
-
-		expect(element.querySelector('app-animation-empty-card')?.textContent).toContain('Cargando');
-		expect(() => (fixture.componentInstance as unknown as { scroll(direction: 1 | -1): void }).scroll(1)).not.toThrow();
-
 		fixture.componentRef.setInput('animations', COMMUNITY);
 		fixture.detectChanges();
 
 		expect(element.querySelector('app-animation-empty-card')).toBeNull();
 		expect(element.querySelectorAll('li')).toHaveLength(3);
+	});
+
+	it('shows blinking skeleton cards, one after the other, while it loads, and drops them when the animations arrive', () => {
+		TestBed.configureTestingModule({ providers: [ provideRouter([]) ] });
+		const fixture = TestBed.createComponent(AnimationRowComponent);
+		fixture.componentRef.setInput('id', 'nuevas');
+		fixture.componentRef.setInput('title', 'Nuevas animaciones');
+		fixture.componentRef.setInput('animations', []);
+		fixture.componentRef.setInput('loading', true);
+		fixture.detectChanges();
+		const element = fixture.nativeElement as HTMLElement;
+		const skeletons = [ ...element.querySelectorAll<HTMLElement>('app-animation-skeleton-card') ];
+
+		expect(skeletons.length).toBeGreaterThan(1);
+		expect(element.querySelector('app-animation-empty-card')).toBeNull();
+		expect(element.querySelector('[role="status"]')?.textContent).toContain('Cargando');
+		expect(skeletons.map((skeleton) => skeleton.style.animationDelay).slice(0, 3)).toEqual([ '0ms', `${SKELETON_STEP_MS}ms`, `${2 * SKELETON_STEP_MS}ms` ]);
+		expect(() => (fixture.componentInstance as unknown as { scroll(direction: 1 | -1): void }).scroll(1)).not.toThrow();
+
+		fixture.componentRef.setInput('animations', COMMUNITY);
+		fixture.componentRef.setInput('loading', false);
+		fixture.detectChanges();
+
+		expect(element.querySelector('app-animation-skeleton-card')).toBeNull();
+		expect(element.querySelectorAll('app-animation-card')).toHaveLength(3);
 	});
 
 	it('has a link to see everything that says which row it is of', () => {

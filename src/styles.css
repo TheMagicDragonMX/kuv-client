@@ -98,6 +98,35 @@
 	}
 }
 
+/* The skeleton cards of the home page while the animations load: each one appears in three jumps,
+   like a sprite, and then blinks softly until the animations arrive. */
+@theme {
+	--animate-skeleton-in: skeleton-in 0.24s steps(3) both;
+	--animate-skeleton-blink: skeleton-blink 1.4s ease-in-out infinite both;
+
+	@keyframes skeleton-in {
+		from {
+			opacity: 0;
+			transform: translateY(0.5rem);
+		}
+
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	@keyframes skeleton-blink {
+		0%, 100% {
+			opacity: 1;
+		}
+
+		50% {
+			opacity: 0.4;
+		}
+	}
+}
+
 /* The mascot floats up and down in two steps, like a sprite. */
 @theme {
 	--animate-mascot-float: mascot-float 1.6s linear infinite;

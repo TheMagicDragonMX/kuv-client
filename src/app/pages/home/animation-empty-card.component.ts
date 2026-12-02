@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ART_SIDE } from './home-data';
 
 /**
@@ -9,7 +9,8 @@ const LED_COUNT = ART_SIDE * ART_SIDE;
 /**
  * The card a row shows in place of its animations when it has none: the same size and look as an
  * animation card, with every LED of its picture off, and over its bottom, on a shadow, a few words
- * saying why there is nothing. While the animations are still being fetched it says so instead.
+ * saying why there is nothing. While the animations are still being fetched the row shows skeleton
+ * cards instead.
  */
 @Component({
 	selector: 'app-animation-empty-card',
@@ -24,18 +25,13 @@ const LED_COUNT = ART_SIDE * ART_SIDE;
 				}
 			</div>
 			<div class="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-linear-to-t from-black/90 via-black/60 to-transparent px-4 pt-12 pb-3">
-				<h3 class="text-base font-extrabold text-white">{{ loading() ? 'Cargando…' : 'Aún no hay animaciones' }}</h3>
-				<p class="text-sm text-slate-300">{{ loading() ? 'Buscando animaciones.' : 'Cuando haya, aparecerán aquí.' }}</p>
+				<h3 class="text-base font-extrabold text-white">Aún no hay animaciones</h3>
+				<p class="text-sm text-slate-300">Cuando haya, aparecerán aquí.</p>
 			</div>
 		</article>
 	`,
 })
 export class AnimationEmptyCardComponent {
-	/**
-	 * True while the animations of the row are still being fetched.
-	 */
-	readonly loading = input(false);
-
 	/**
 	 * One entry for each LED of the picture, to draw them with a loop.
 	 */
