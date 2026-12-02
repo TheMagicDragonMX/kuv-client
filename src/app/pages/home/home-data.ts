@@ -64,7 +64,8 @@ export type CommunityAnimation = {
 	thumbnail?: string | null;
 
 	/**
-	 * How many people liked it.
+	 * How many other people liked it: the user's own like is not counted here, the card adds it
+	 * while the user likes it.
 	 */
 	likes: number;
 

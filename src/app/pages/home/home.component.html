@@ -20,7 +20,7 @@
 			<app-animation-row [id]="section.id" [title]="section.title" [animations]="section.animations" [loading]="section.loading ?? false" [liked]="liked()"
 				[saved]="saved()"
 				[favorites]="favorites()"
-				(toggled)="toggle(liked, $event)"
+				(toggled)="toggleLike($event)"
 				(viewed)="view($event)"
 				(saveToggled)="toggle(saved, $event)"
 				(favoriteToggled)="toggle(favorites, $event)"

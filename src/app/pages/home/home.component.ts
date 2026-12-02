@@ -81,7 +81,8 @@ export class HomePage {
 	]);
 
 	/**
-	 * The animations the user liked, by their ID.
+	 * The animations the user liked, by their ID. It starts with the ones the API says they liked,
+	 * and changes at once when they press a like button, before the API answers.
 	 */
 	protected readonly liked = signal<ReadonlySet<string>>(new Set());
 
@@ -159,6 +160,12 @@ export class HomePage {
 	private readonly session = inject(AuthSession);
 
 	/**
+	 * The animations whose like is being sent to the API, by their ID. A press on their like button
+	 * waits until the API has answered, so a like and its taking back never cross on the way.
+	 */
+	private readonly sendingLikes = new Set<string>();
+
+	/**
 	 * The timer that calms the mascot down, while one is pending.
 	 */
 	private calming: ReturnType<typeof setTimeout> | undefined;
@@ -174,6 +181,7 @@ export class HomePage {
 			next: (creation) => {
 				this.top.set(creation ? this.toAnimation(creation) : null);
 				this.topLoading.set(false);
+				this.noteLikes(creation ? [ creation ] : []);
 			},
 			error: (error: HttpErrorResponse) => {
 				this.topLoading.set(false);
@@ -184,7 +192,10 @@ export class HomePage {
 		});
 
 		this.feed.newCreations({ limit: NEW_LIMIT }).subscribe({
-			next: (creations) => this.newest.set(creations.map((creation) => this.toAnimation(creation))),
+			next: (creations) => {
+				this.newest.set(creations.map((creation) => this.toAnimation(creation)));
+				this.noteLikes(creations);
+			},
 			error: (error: HttpErrorResponse) => {
 				this.newest.set([]);
 				this.snackbar.show(0 === error.status
@@ -214,23 +225,39 @@ export class HomePage {
 	}
 
 	/**
+	 * Likes the animation, or takes the like back if the user already liked it. The card changes at
+	 * once and the API is told; if it fails, the card goes back to how it was and the user is told.
+	 */
+	protected toggleLike (id: string): void {
+		if (this.sendingLikes.has(id))
+			return;
+
+		const liking = !this.liked().has(id);
+		const params = { id: Number(id) };
+
+		this.toggle(this.liked, id);
+		this.sendingLikes.add(id);
+
+		(liking ? this.creations.likeCreation(params) : this.creations.unlikeCreation(params)).subscribe({
+			next: () => this.sendingLikes.delete(id),
+			error: (error: HttpErrorResponse) => {
+				this.sendingLikes.delete(id);
+				this.put(this.liked, id, !liking);
+				this.snackbar.show(0 === error.status
+					? 'No se pudo conectar para guardar tu me gusta.'
+					: liking ? 'No se pudo dar me gusta a la animación.' : 'No se pudo quitar el me gusta.');
+			},
+		});
+	}
+
+	/**
 	 * Adds the animation to a list of the user (liked, saved or favorites), or takes it out if it
 	 * was already in it. Adding it makes the mascot happy.
 	 */
 	protected toggle (list: WritableSignal<ReadonlySet<string>>, id: string): void {
 		const added = !list().has(id);
 
-		list.update((ids) => {
-			const next = new Set(ids);
-
-			if (added)
-				next.add(id);
-
-			else
-				next.delete(id);
-
-			return next;
-		});
+		this.put(list, id, added);
 
 		if (added) {
 			this.sound.start();
@@ -239,6 +266,32 @@ export class HomePage {
 
 		else
 			this.sound.move();
+	}
+
+	/**
+	 * Puts the animation into a list of the user, or takes it out of it.
+	 */
+	private put (list: WritableSignal<ReadonlySet<string>>, id: string, present: boolean): void {
+		list.update((ids) => {
+			const next = new Set(ids);
+
+			if (present)
+				next.add(id);
+
+			else
+				next.delete(id);
+
+			return next;
+		});
+	}
+
+	/**
+	 * Notes which of these creations the user already liked, as the API says.
+	 */
+	private noteLikes (creations: FeedCreation[]): void {
+		for (const creation of creations)
+			if (creation.likedByViewer)
+				this.put(this.liked, String(creation.id), true);
 	}
 
 	/**
@@ -251,8 +304,9 @@ export class HomePage {
 	}
 
 	/**
-	 * A creation of the feed as the card shows it. There are no likes or categories in the API yet,
-	 * so those get a stand-in, and so does the thumbnail of a creation that has none (its `art`).
+	 * A creation of the feed as the card shows it. Its likes are the ones of other people, since the
+	 * card adds the user's own while they like it. There are no categories in the API yet, so that
+	 * gets a stand-in, and so does the thumbnail of a creation that has none (its `art`).
 	 */
 	private toAnimation (creation: FeedCreation): CommunityAnimation {
 		const token = this.session.accessToken();
@@ -268,7 +322,7 @@ export class HomePage {
 			 */
 			video: creation.hasVideo ? this.creations.videoUrl({ id: creation.id, token, theme: 'dark' }) : null,
 			thumbnail: creation.hasVideo ? this.creations.thumbnailUrl({ id: creation.id, token }) : null,
-			likes: 0,
+			likes: creation.likes - (creation.likedByViewer ? 1 : 0),
 			createdAt: creation.createdAt.slice(0, 10),
 			category: 'Nuevas',
 			art: artFor(creation.id),

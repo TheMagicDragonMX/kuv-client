@@ -14,8 +14,8 @@ import { HomePage } from './home.component';
  * Two creations as the API answers them: the first has a video and an author with a picture.
  */
 const CREATIONS: FeedCreation[] = [
-	{ id: 7, title: 'Corazón que late', description: 'Un corazón rosa que late en cada cara.', authorId: 1, authorUsername: 'lunapixel', authorPhoto: '/users/1/photo?v=1', hasVideo: true, createdAt: '2026-10-28T10:00:00Z' },
-	{ id: 6, title: 'Lluvia de LEDs', description: null, authorId: 2, authorUsername: 'toño_dev', authorPhoto: null, hasVideo: false, createdAt: '2026-10-27T10:00:00Z' },
+	{ id: 7, title: 'Corazón que late', description: 'Un corazón rosa que late en cada cara.', authorId: 1, authorUsername: 'lunapixel', authorPhoto: '/users/1/photo?v=1', hasVideo: true, createdAt: '2026-10-28T10:00:00Z', likes: 4, likedByViewer: true },
+	{ id: 6, title: 'Lluvia de LEDs', description: null, authorId: 2, authorUsername: 'toño_dev', authorPhoto: null, hasVideo: false, createdAt: '2026-10-27T10:00:00Z', likes: 0, likedByViewer: false },
 ];
 
 /**
@@ -131,19 +131,52 @@ describe('HomePage', () => {
 		expect(element.querySelector('app-site-header')).toBeNull();
 	});
 
-	it('likes an animation and takes the like back on the second press', () => {
-		const { fixture, element } = createPage(CREATIONS);
-		const button = (): HTMLButtonElement => element.querySelector('app-animation-card button') as HTMLButtonElement;
+	it('marks the animations the user already liked, counting their like once', () => {
+		const { element } = createPage(CREATIONS);
+		const buttons = [ ...element.querySelectorAll('app-animation-card') ].map((card) => card.querySelector('button') as HTMLButtonElement);
+
+		expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toEqual([ 'true', 'false' ]);
+		expect(buttons[0].textContent?.trim()).toBe('4');
+	});
+
+	it('likes an animation through the API and takes the like back on the second press', () => {
+		const { fixture, http, element } = createPage(CREATIONS);
+		const button = (): HTMLButtonElement => element.querySelectorAll('app-animation-card')[1].querySelector('button') as HTMLButtonElement;
+		const like = `${environment.apiUrl}/creations/6/like`;
 
 		button().click();
+		fixture.detectChanges();
+
+		expect(button().getAttribute('aria-pressed')).toBe('true');
+		expect(button().textContent?.trim()).toBe('1');
+
+		// A press while the like is on its way is left alone.
+		button().click();
+		http.expectOne({ method: 'PUT', url: like }).flush(null, { status: 204, statusText: 'No Content' });
 		fixture.detectChanges();
 
 		expect(button().getAttribute('aria-pressed')).toBe('true');
 
 		button().click();
 		fixture.detectChanges();
+		http.expectOne({ method: 'DELETE', url: like }).flush(null, { status: 204, statusText: 'No Content' });
 
 		expect(button().getAttribute('aria-pressed')).toBe('false');
+		expect(button().textContent?.trim()).toBe('0');
+	});
+
+	it('puts the like back as it was and says so when the API fails', () => {
+		const { fixture, http, element } = createPage(CREATIONS);
+		const snackbar = TestBed.inject(SnackbarService);
+		const button = (): HTMLButtonElement => element.querySelectorAll('app-animation-card')[1].querySelector('button') as HTMLButtonElement;
+
+		button().click();
+		http.expectOne({ method: 'PUT', url: `${environment.apiUrl}/creations/6/like` }).flush(null, { status: 500, statusText: 'Server Error' });
+		fixture.detectChanges();
+
+		expect(button().getAttribute('aria-pressed')).toBe('false');
+		expect(snackbar.messages()[0]?.text).toContain('me gusta');
+		snackbar.clear();
 	});
 
 	it('navigates to the animation details page when clicked to view', () => {

@@ -84,6 +84,21 @@ export class CreationsService {
 	}
 
 	/**
+	 * Likes a creation as the signed-in user. Liking it again changes nothing.
+	 */
+	likeCreation (params: CreationParams): Observable<void> {
+		return this.http.likeCreation(params);
+	}
+
+	/**
+	 * Takes back the like of the signed-in user on a creation. Doing it when there is no like
+	 * changes nothing.
+	 */
+	unlikeCreation (params: CreationParams): Observable<void> {
+		return this.http.unlikeCreation(params);
+	}
+
+	/**
 	 * A creation with its program file checked and its program and environment ready for the
 	 * engine. Throws a ProgramError, saying where, if the program file is not valid.
 	 */

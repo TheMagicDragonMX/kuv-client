@@ -92,4 +92,23 @@ export class CreationsHttpService {
 			tap((response) => console.log('Creation deleted', response)),
 		);
 	}
+
+	/**
+	 * Likes a creation as the signed-in user. Liking it again changes nothing.
+	 */
+	likeCreation (params: CreationParams): Observable<void> {
+		return this.http.put<void>(`${this.endpoint}/${params.id}/like`, null).pipe(
+			tap((response) => console.log('Creation liked', response)),
+		);
+	}
+
+	/**
+	 * Takes back the like of the signed-in user on a creation. Doing it when there is no like
+	 * changes nothing.
+	 */
+	unlikeCreation (params: CreationParams): Observable<void> {
+		return this.http.delete<void>(`${this.endpoint}/${params.id}/like`).pipe(
+			tap((response) => console.log('Creation like taken back', response)),
+		);
+	}
 }

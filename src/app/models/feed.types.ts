@@ -41,4 +41,14 @@ export type FeedCreation = {
 	 * When it was created, as an ISO date.
 	 */
 	createdAt: string;
+
+	/**
+	 * How many users liked it, the signed-in user included.
+	 */
+	likes: number;
+
+	/**
+	 * Whether the signed-in user liked it.
+	 */
+	likedByViewer: boolean;
 };
