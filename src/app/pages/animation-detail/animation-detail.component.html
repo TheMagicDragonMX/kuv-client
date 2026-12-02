@@ -1,11 +1,12 @@
 <!-- The page has the look of the home page: the cube floats on the stage (the color its videos are recorded over, with the light from the top), the panels and buttons have pixel borders, the titles are in the pixel font and the icons are drawn in pixels. -->
 <div class="stage relative block h-[calc(100dvh-var(--header-height)-var(--bottom-bar-height))] w-full overflow-hidden">
-	<!-- The 3D cube, large, in the space to the right of the panel. -->
+	<!-- The 3D cube, large, in the space to the right of the panel. While the program of the creation is on its way it shows the loader of the home cards on every face. -->
 	<app-cube
 		#cube
 		class="absolute inset-y-0 right-0 left-0 lg:left-[27rem]"
-		[program]="animation().program"
-		[environment]="animation().environment"
+		[program]="cubeProgram().program"
+		[environment]="cubeProgram().environment"
+		[attr.aria-busy]="programLoading()"
 		[autoplay]="true"
 		aria-label="Animación virtual del cubo LED KUV"
 	/>
@@ -92,296 +93,326 @@
 					Volver
 				</a>
 
-				<div class="flex items-center gap-2">
-					<span class="bg-slate-400/15 px-2 py-0.5 text-xs font-bold">{{ animation().category }}</span>
+				@if (!infoLoading()) {
+					<div class="flex items-center gap-2">
+						<span class="bg-slate-400/15 px-2 py-0.5 text-xs font-bold">{{ animation().category }}</span>
 
-					@if (!isSelf(animation().authorUsername)) {
-						<button
-							type="button"
-							class="pixel-frame pixel-quiet grid size-9 place-items-center hover:text-(--login-error)"
-							(click)="openReportModal()"
-							title="Reportar esta animación"
-							aria-label="Reportar esta animación"
-						>
-							<svg [attr.viewBox]="icons['flag'].box" class="h-3.5 w-3" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['flag'].path" /></svg>
-						</button>
-					}
-				</div>
+						@if (!isSelf(animation().authorUsername)) {
+							<button
+								type="button"
+								class="pixel-frame pixel-quiet grid size-9 place-items-center hover:text-(--login-error)"
+								(click)="openReportModal()"
+								title="Reportar esta animación"
+								aria-label="Reportar esta animación"
+							>
+								<svg [attr.viewBox]="icons['flag'].box" class="h-3.5 w-3" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['flag'].path" /></svg>
+							</button>
+						}
+					</div>
+				}
 			</div>
 
 			<!-- What scrolls. -->
 			<div class="min-h-0 flex-1 space-y-6 overflow-y-auto pr-1.5">
-				<!-- The animation: its author, its title, the actions and its description. -->
-				<section class="space-y-4">
-					<div class="flex items-center justify-between gap-3">
-						<div class="flex min-w-0 items-center gap-2.5">
-							<app-avatar [name]="animation().author" [photo]="animation().authorPhoto ?? null" class="size-10 flex-shrink-0" />
-							<div class="min-w-0">
-								<div class="flex min-w-0 items-baseline gap-1.5 leading-tight">
-									<span class="truncate text-sm font-bold">{{ animation().author }}</span>
-									<span class="truncate text-xs opacity-60">&#64;{{ animation().authorUsername }}</span>
-								</div>
-								<div class="mt-0.5 flex items-center gap-1.5 text-xs opacity-60">
-									<span>{{ animation().createdAt }}</span>
-									<span aria-hidden="true">·</span>
-									<span>{{ animation().views.toLocaleString() }} vistas</span>
-								</div>
+				@if (infoLoading()) {
+					<!-- While what describes the creation is on its way: blinking skeletons where the author, the title, the actions and the description go, appearing one after the other like those of the home page. -->
+					<div class="space-y-4" role="status">
+						<span class="sr-only">Cargando la animación…</span>
+						<div class="flex animate-skeleton-in items-center gap-2.5 motion-reduce:animate-none" aria-hidden="true">
+							<div class="size-10 flex-shrink-0 animate-skeleton-blink bg-slate-400/25 motion-reduce:animate-none"></div>
+							<div class="flex-1 space-y-2">
+								<div class="h-3.5 w-32 animate-skeleton-blink bg-slate-400/25 motion-reduce:animate-none"></div>
+								<div class="h-3 w-44 animate-skeleton-blink bg-slate-400/20 motion-reduce:animate-none"></div>
 							</div>
+							<div class="h-8 w-16 animate-skeleton-blink bg-slate-400/20 motion-reduce:animate-none"></div>
 						</div>
-
-						<div class="flex flex-shrink-0 items-center gap-2">
-							<button type="button" class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold" [attr.aria-pressed]="animation().isFollowing" (click)="toggleFollow()">
-								{{ animation().isFollowing ? 'Siguiendo' : 'Seguir' }}
-							</button>
-
-							@if (!isSelf(animation().authorUsername)) {
-								<button
-									type="button"
-									class="pixel-frame pixel-quiet grid size-8 place-items-center hover:text-(--login-error)"
-									(click)="openReportUserModal(animation().authorUsername, animation().author)"
-									title="Reportar perfil de usuario"
-									aria-label="Reportar perfil de usuario"
-								>
-									<svg [attr.viewBox]="icons['flag'].box" class="h-3 w-2.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['flag'].path" /></svg>
-								</button>
+						<div class="animate-skeleton-in [animation-delay:90ms] motion-reduce:animate-none" aria-hidden="true">
+							<div class="h-8 w-4/5 animate-skeleton-blink bg-slate-400/25 motion-reduce:animate-none"></div>
+						</div>
+						<div class="flex animate-skeleton-in gap-2 [animation-delay:180ms] motion-reduce:animate-none" aria-hidden="true">
+							<div class="h-9 w-16 animate-skeleton-blink bg-slate-400/20 motion-reduce:animate-none"></div>
+							<div class="h-9 w-28 animate-skeleton-blink bg-slate-400/20 motion-reduce:animate-none"></div>
+							<div class="ml-auto h-9 w-28 animate-skeleton-blink bg-slate-400/20 motion-reduce:animate-none"></div>
+						</div>
+						<div class="animate-skeleton-in space-y-2 pt-1 [animation-delay:270ms] motion-reduce:animate-none" aria-hidden="true">
+							@for (width of skeletonLines; track $index) {
+								<div class="h-3.5 animate-skeleton-blink bg-slate-400/20 motion-reduce:animate-none" [class]="width" [style.animation-delay.ms]="$index * 90"></div>
 							}
 						</div>
 					</div>
-
-					<h1 class="pixel-outline font-display text-[1.75rem] leading-tight font-bold [overflow-wrap:anywhere] [--outline-color:var(--login-outline)] [--outline-extra:2px_3px_0_var(--login-outline)]">
-						{{ animation().title }}
-					</h1>
-
-					<!-- The actions, as quiet buttons the same height: like (in the color of the likes), save and share. -->
-					<div class="flex flex-wrap items-center gap-2">
-						<button
-							type="button"
-							class="pixel-frame pixel-quiet inline-flex h-9 items-center gap-1.5 px-3 font-display text-base font-bold [--quiet-tint:var(--like)]"
-							[attr.aria-pressed]="animation().liked"
-							(click)="toggleLike()"
-							[title]="animation().liked ? 'Te gusta' : 'Me gusta'"
-						>
-							<svg [attr.viewBox]="icons['heart'].box" class="h-3.5 w-4" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['heart'].path" /></svg>
-							{{ animation().likes }}
-						</button>
-
-						<button
-							type="button"
-							class="pixel-frame pixel-quiet inline-flex h-9 items-center gap-2 px-3 font-display text-base font-bold [--quiet-tint:var(--color-led-cyan)]"
-							[attr.aria-pressed]="animation().saved"
-							(click)="toggleSave()"
-							title="Guardar en favoritos"
-						>
-							<svg [attr.viewBox]="icons['save'].box" class="h-4 w-3" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['save'].path" /></svg>
-							{{ animation().saved ? 'Guardado' : 'Guardar' }}
-						</button>
-
-						<button type="button" class="pixel-frame pixel-quiet ml-auto inline-flex h-9 items-center gap-2 px-3 font-display text-base font-bold" (click)="shareAnimation()" title="Copiar enlace">
-							<svg [attr.viewBox]="icons['share'].box" class="size-3.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['share'].path" /></svg>
-							Compartir
-						</button>
-					</div>
-
-					<div class="space-y-3">
-						<p class="text-sm leading-relaxed opacity-85">{{ animation().description }}</p>
-
-						<div class="flex flex-wrap gap-1.5">
-							@for (tag of animation().tags; track tag) {
-								<span class="bg-slate-400/15 px-2 py-0.5 text-xs font-bold opacity-80">{{ tag }}</span>
-							}
-						</div>
-					</div>
-				</section>
-
-				<div class="h-px w-full bg-slate-400/15" aria-hidden="true"></div>
-
-				<!-- The comments. -->
-				<section class="space-y-4">
-					<h2 class="flex items-center gap-2.5">
-						<span class="pixel-outline font-display text-xl font-semibold [--outline-color:var(--login-outline)] [--outline-extra:2px_2px_0_var(--login-outline)]">Comentarios</span>
-						<span class="bg-slate-400/15 px-2 py-0.5 font-display text-sm font-semibold">{{ comments().length }}</span>
-					</h2>
-
-					<!-- A new comment: a field with a pixel border, and the lavender button to send it. -->
-					<div class="space-y-3">
-						<textarea
-							[(ngModel)]="newComment"
-							rows="2"
-							placeholder="Escribe un comentario..."
-							aria-label="Escribe un comentario"
-							class="pixel-frame block w-full resize-none bg-(--login-field) p-3 text-sm outline-none [--frame-color:var(--login-field-line)] [--frame-size:2px] placeholder:opacity-60 focus:bg-(--login-field-focus) focus:[--frame-color:var(--login-focus)]"
-						></textarea>
-
-						<div class="flex justify-end">
-							<button
-								type="button"
-								class="pixel-frame pixel-button inline-flex h-10 cursor-pointer items-center px-5 font-display text-base font-bold disabled:cursor-default disabled:opacity-40"
-								[disabled]="!newComment.trim()"
-								(click)="submitComment()"
-							>
-								Comentar
-							</button>
-						</div>
-					</div>
-
-					<!-- The comments, the first few until the user asks for all of them. -->
-					<div class="space-y-3">
-						@for (comment of visibleComments(); track comment.id) {
-							<div class="pixel-frame bg-slate-400/5 p-3 [--frame-color:var(--login-card-line)] [--frame-size:2px]">
-								<div class="flex items-start gap-2.5">
-									<app-avatar [name]="comment.author" [photo]="comment.authorPhoto ?? null" class="size-8 flex-shrink-0" />
-
-									<div class="min-w-0 flex-1">
-										<div class="flex items-center gap-1.5">
-											<span class="truncate text-sm font-bold">{{ comment.author }}</span>
-											@if (comment.isAuthor) {
-												<span class="bg-accent-pink/20 px-1.5 text-[0.65rem] font-bold text-accent-pink">Creador</span>
-											}
-											<span class="ml-auto flex-shrink-0 text-xs opacity-50">{{ comment.relativeTime }}</span>
-										</div>
-
-										<p class="mt-1 text-sm leading-relaxed opacity-85">{{ comment.content }}</p>
-
-										<div class="mt-2.5 flex items-center gap-2 text-xs">
-											<button
-												type="button"
-												class="pixel-frame pixel-quiet inline-flex h-7 items-center gap-1.5 px-2 font-bold [--frame-size:2px] [--quiet-tint:var(--like)]"
-												[attr.aria-pressed]="comment.liked"
-												[attr.aria-label]="'Me gusta: comentario de ' + comment.author + ', ' + comment.likes"
-												(click)="toggleCommentLike(comment)"
-											>
-												<svg [attr.viewBox]="icons['heart'].box" class="h-2.5 w-3" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['heart'].path" /></svg>
-												{{ comment.likes }}
-											</button>
-
-											<button type="button" class="pixel-frame pixel-quiet inline-flex h-7 items-center px-2 font-bold [--frame-size:2px]" (click)="startReply(comment.id)">
-												Responder
-											</button>
-
-											@if (isSelf(comment.username)) {
-												<button
-													type="button"
-													class="ml-auto inline-flex h-7 cursor-pointer items-center gap-1.5 px-1.5 font-bold text-(--login-error) opacity-80 hover:opacity-100"
-													(click)="deleteComment(comment.id)"
-													title="Eliminar mi comentario"
-												>
-													<svg [attr.viewBox]="icons['trash'].box" class="size-3" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['trash'].path" /></svg>
-													Eliminar
-												</button>
-											} @else {
-												<button
-													type="button"
-													class="ml-auto inline-flex h-7 cursor-pointer items-center gap-1.5 px-1.5 font-bold opacity-50 hover:text-(--login-error) hover:opacity-100"
-													(click)="openReportCommentModal(comment)"
-													title="Reportar este comentario"
-												>
-													<svg [attr.viewBox]="icons['flag'].box" class="h-3 w-2.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['flag'].path" /></svg>
-													Reportar
-												</button>
-											}
-										</div>
-
-										<!-- The field to answer, under the comment answered. -->
-										@if (replyingToId() === comment.id) {
-											<div class="mt-3 flex gap-2">
-												<input
-													type="text"
-													[(ngModel)]="replyText"
-													placeholder="Tu respuesta..."
-													aria-label="Tu respuesta"
-													class="pixel-frame h-8 min-w-0 flex-1 bg-(--login-field) px-2.5 text-sm outline-none [--frame-color:var(--login-field-line)] [--frame-size:2px] placeholder:opacity-60 focus:bg-(--login-field-focus) focus:[--frame-color:var(--login-focus)]"
-													(keydown.enter)="submitReply(comment.id)"
-												/>
-												<button type="button" class="pixel-frame pixel-button inline-flex h-8 cursor-pointer items-center px-3 font-display text-sm font-bold" (click)="submitReply(comment.id)">
-													Responder
-												</button>
-												<button type="button" class="pixel-frame pixel-quiet grid size-8 place-items-center [--frame-size:2px]" (click)="cancelReply()" title="Cancelar" aria-label="Cancelar respuesta">
-													<svg [attr.viewBox]="icons['close'].box" class="size-3" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['close'].path" /></svg>
-												</button>
-											</div>
-										}
-
-										<!-- The answers, under the comment, behind a line. -->
-										@if (comment.replies && comment.replies.length > 0) {
-											<div class="mt-3 space-y-2.5 border-l-2 border-slate-400/20 pl-3">
-												@for (reply of comment.replies; track reply.id) {
-													<div class="space-y-0.5 text-sm">
-														<div class="flex items-center gap-1.5">
-															<span class="font-bold">{{ reply.author }}</span>
-															@if (reply.isAuthor) {
-																<span class="bg-accent-pink/20 px-1.5 text-[0.62rem] font-bold text-accent-pink">Creador</span>
-															}
-															<span class="text-xs opacity-50">{{ reply.relativeTime }}</span>
-
-															<div class="ml-auto flex items-center gap-2">
-																@if (isSelf(reply.username)) {
-																	<button type="button" class="cursor-pointer text-xs font-bold text-(--login-error) opacity-80 hover:opacity-100" (click)="deleteComment(reply.id)" title="Eliminar mi respuesta">
-																		Eliminar
-																	</button>
-																} @else {
-																	<button type="button" class="cursor-pointer text-xs font-bold opacity-50 hover:text-(--login-error) hover:opacity-100" (click)="openReportCommentModal(reply)" title="Reportar respuesta">
-																		Reportar
-																	</button>
-																}
-															</div>
-														</div>
-														<p class="opacity-75">{{ reply.content }}</p>
-													</div>
-												}
-											</div>
-										}
+				} @else {
+					<!-- The animation: its author, its title, the actions and its description. -->
+					<section class="space-y-4">
+						<div class="flex items-center justify-between gap-3">
+							<div class="flex min-w-0 items-center gap-2.5">
+								<app-avatar [name]="animation().author" [photo]="animation().authorPhoto ?? null" class="size-10 flex-shrink-0" />
+								<div class="min-w-0">
+									<div class="flex min-w-0 items-baseline gap-1.5 leading-tight">
+										<span class="truncate text-sm font-bold">{{ animation().author }}</span>
+										<span class="truncate text-xs opacity-60">&#64;{{ animation().authorUsername }}</span>
+									</div>
+									<div class="mt-0.5 flex items-center gap-1.5 text-xs opacity-60">
+										<span>{{ animation().createdAt }}</span>
+										<span aria-hidden="true">·</span>
+										<span>{{ animation().views.toLocaleString() }} vistas</span>
 									</div>
 								</div>
 							</div>
-						}
-					</div>
 
-					<!-- "See more comments", when there are more than the first few. -->
-					@if (comments().length > commentsInitialLimit) {
-						<button
-							type="button"
-							class="pixel-frame pixel-quiet h-10 w-full font-display text-base font-semibold"
-							(click)="showAllComments.update(v => !v)"
-						>
-							{{ showAllComments() ? 'Mostrar menos comentarios' : 'Ver más comentarios (' + (comments().length - commentsInitialLimit) + ' más)' }}
-						</button>
-					}
-				</section>
+							<div class="flex flex-shrink-0 items-center gap-2">
+								<button type="button" class="pixel-frame pixel-quiet h-8 px-3 font-display text-sm font-semibold" [attr.aria-pressed]="animation().isFollowing" (click)="toggleFollow()">
+									{{ animation().isFollowing ? 'Siguiendo' : 'Seguir' }}
+								</button>
 
-				<div class="h-px w-full bg-slate-400/15" aria-hidden="true"></div>
-
-				<!-- More of the same author. -->
-				@if (creatorAnimations().length > 0) {
-					<section class="space-y-3">
-						<div class="flex items-center justify-between gap-3">
-							<h2 class="pixel-outline truncate font-display text-xl font-semibold [--outline-color:var(--login-outline)] [--outline-extra:2px_2px_0_var(--login-outline)]">Más de {{ animation().author }}</h2>
-							<span class="flex-shrink-0 text-xs opacity-60">{{ creatorAnimations().length }} animaciones</span>
+								@if (!isSelf(animation().authorUsername)) {
+									<button
+										type="button"
+										class="pixel-frame pixel-quiet grid size-8 place-items-center hover:text-(--login-error)"
+										(click)="openReportUserModal(animation().authorUsername, animation().author)"
+										title="Reportar perfil de usuario"
+										aria-label="Reportar perfil de usuario"
+									>
+										<svg [attr.viewBox]="icons['flag'].box" class="h-3 w-2.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['flag'].path" /></svg>
+									</button>
+								}
+							</div>
 						</div>
 
-						<div class="space-y-2">
-							@for (item of creatorAnimations(); track item.id) {
-								<ng-container *ngTemplateOutlet="suggestion; context: { $implicit: item, showAuthor: false }" />
-							}
+						<h1 class="pixel-outline font-display text-[1.75rem] leading-tight font-bold [overflow-wrap:anywhere] [--outline-color:var(--login-outline)] [--outline-extra:2px_3px_0_var(--login-outline)]">
+							{{ animation().title }}
+						</h1>
+
+						<!-- The actions, as quiet buttons the same height: like (in the color of the likes), save and share. -->
+						<div class="flex flex-wrap items-center gap-2">
+							<button
+								type="button"
+								class="pixel-frame pixel-quiet inline-flex h-9 items-center gap-1.5 px-3 font-display text-base font-bold [--quiet-tint:var(--like)]"
+								[attr.aria-pressed]="animation().liked"
+								(click)="toggleLike()"
+								[title]="animation().liked ? 'Te gusta' : 'Me gusta'"
+							>
+								<svg [attr.viewBox]="icons['heart'].box" class="h-3.5 w-4" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['heart'].path" /></svg>
+								{{ animation().likes }}
+							</button>
+
+							<button
+								type="button"
+								class="pixel-frame pixel-quiet inline-flex h-9 items-center gap-2 px-3 font-display text-base font-bold [--quiet-tint:var(--color-led-cyan)]"
+								[attr.aria-pressed]="animation().saved"
+								(click)="toggleSave()"
+								title="Guardar en favoritos"
+							>
+								<svg [attr.viewBox]="icons['save'].box" class="h-4 w-3" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['save'].path" /></svg>
+								{{ animation().saved ? 'Guardado' : 'Guardar' }}
+							</button>
+
+							<button type="button" class="pixel-frame pixel-quiet ml-auto inline-flex h-9 items-center gap-2 px-3 font-display text-base font-bold" (click)="shareAnimation()" title="Copiar enlace">
+								<svg [attr.viewBox]="icons['share'].box" class="size-3.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['share'].path" /></svg>
+								Compartir
+							</button>
+						</div>
+
+						<div class="space-y-3">
+							<p class="text-sm leading-relaxed opacity-85">{{ animation().description }}</p>
+
+							<div class="flex flex-wrap gap-1.5">
+								@for (tag of animation().tags; track tag) {
+									<span class="bg-slate-400/15 px-2 py-0.5 text-xs font-bold opacity-80">{{ tag }}</span>
+								}
+							</div>
 						</div>
 					</section>
 
 					<div class="h-px w-full bg-slate-400/15" aria-hidden="true"></div>
-				}
 
-				<!-- Similar animations, by their tags and their category. -->
-				@if (similarAnimations().length > 0) {
-					<section class="space-y-3 pb-2">
-						<div class="flex items-center justify-between gap-3">
-							<h2 class="pixel-outline font-display text-xl font-semibold [--outline-color:var(--login-outline)] [--outline-extra:2px_2px_0_var(--login-outline)]">Animaciones similares</h2>
-							<span class="flex-shrink-0 text-xs opacity-60">{{ similarAnimations().length }} sugerencias</span>
+					<!-- The comments. -->
+					<section class="space-y-4">
+						<h2 class="flex items-center gap-2.5">
+							<span class="pixel-outline font-display text-xl font-semibold [--outline-color:var(--login-outline)] [--outline-extra:2px_2px_0_var(--login-outline)]">Comentarios</span>
+							<span class="bg-slate-400/15 px-2 py-0.5 font-display text-sm font-semibold">{{ comments().length }}</span>
+						</h2>
+
+						<!-- A new comment: a field with a pixel border, and the lavender button to send it. -->
+						<div class="space-y-3">
+							<textarea
+								[(ngModel)]="newComment"
+								rows="2"
+								placeholder="Escribe un comentario..."
+								aria-label="Escribe un comentario"
+								class="pixel-frame block w-full resize-none bg-(--login-field) p-3 text-sm outline-none [--frame-color:var(--login-field-line)] [--frame-size:2px] placeholder:opacity-60 focus:bg-(--login-field-focus) focus:[--frame-color:var(--login-focus)]"
+							></textarea>
+
+							<div class="flex justify-end">
+								<button
+									type="button"
+									class="pixel-frame pixel-button inline-flex h-10 cursor-pointer items-center px-5 font-display text-base font-bold disabled:cursor-default disabled:opacity-40"
+									[disabled]="!newComment.trim()"
+									(click)="submitComment()"
+								>
+									Comentar
+								</button>
+							</div>
 						</div>
 
-						<div class="space-y-2">
-							@for (item of similarAnimations(); track item.id) {
-								<ng-container *ngTemplateOutlet="suggestion; context: { $implicit: item, showAuthor: true }" />
+						<!-- The comments, the first few until the user asks for all of them. -->
+						<div class="space-y-3">
+							@for (comment of visibleComments(); track comment.id) {
+								<div class="pixel-frame bg-slate-400/5 p-3 [--frame-color:var(--login-card-line)] [--frame-size:2px]">
+									<div class="flex items-start gap-2.5">
+										<app-avatar [name]="comment.author" [photo]="comment.authorPhoto ?? null" class="size-8 flex-shrink-0" />
+
+										<div class="min-w-0 flex-1">
+											<div class="flex items-center gap-1.5">
+												<span class="truncate text-sm font-bold">{{ comment.author }}</span>
+												@if (comment.isAuthor) {
+													<span class="bg-accent-pink/20 px-1.5 text-[0.65rem] font-bold text-accent-pink">Creador</span>
+												}
+												<span class="ml-auto flex-shrink-0 text-xs opacity-50">{{ comment.relativeTime }}</span>
+											</div>
+
+											<p class="mt-1 text-sm leading-relaxed opacity-85">{{ comment.content }}</p>
+
+											<div class="mt-2.5 flex items-center gap-2 text-xs">
+												<button
+													type="button"
+													class="pixel-frame pixel-quiet inline-flex h-7 items-center gap-1.5 px-2 font-bold [--frame-size:2px] [--quiet-tint:var(--like)]"
+													[attr.aria-pressed]="comment.liked"
+													[attr.aria-label]="'Me gusta: comentario de ' + comment.author + ', ' + comment.likes"
+													(click)="toggleCommentLike(comment)"
+												>
+													<svg [attr.viewBox]="icons['heart'].box" class="h-2.5 w-3" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['heart'].path" /></svg>
+													{{ comment.likes }}
+												</button>
+
+												<button type="button" class="pixel-frame pixel-quiet inline-flex h-7 items-center px-2 font-bold [--frame-size:2px]" (click)="startReply(comment.id)">
+													Responder
+												</button>
+
+												@if (isSelf(comment.username)) {
+													<button
+														type="button"
+														class="ml-auto inline-flex h-7 cursor-pointer items-center gap-1.5 px-1.5 font-bold text-(--login-error) opacity-80 hover:opacity-100"
+														(click)="deleteComment(comment.id)"
+														title="Eliminar mi comentario"
+													>
+														<svg [attr.viewBox]="icons['trash'].box" class="size-3" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['trash'].path" /></svg>
+														Eliminar
+													</button>
+												} @else {
+													<button
+														type="button"
+														class="ml-auto inline-flex h-7 cursor-pointer items-center gap-1.5 px-1.5 font-bold opacity-50 hover:text-(--login-error) hover:opacity-100"
+														(click)="openReportCommentModal(comment)"
+														title="Reportar este comentario"
+													>
+														<svg [attr.viewBox]="icons['flag'].box" class="h-3 w-2.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['flag'].path" /></svg>
+														Reportar
+													</button>
+												}
+											</div>
+
+											<!-- The field to answer, under the comment answered. -->
+											@if (replyingToId() === comment.id) {
+												<div class="mt-3 flex gap-2">
+													<input
+														type="text"
+														[(ngModel)]="replyText"
+														placeholder="Tu respuesta..."
+														aria-label="Tu respuesta"
+														class="pixel-frame h-8 min-w-0 flex-1 bg-(--login-field) px-2.5 text-sm outline-none [--frame-color:var(--login-field-line)] [--frame-size:2px] placeholder:opacity-60 focus:bg-(--login-field-focus) focus:[--frame-color:var(--login-focus)]"
+														(keydown.enter)="submitReply(comment.id)"
+													/>
+													<button type="button" class="pixel-frame pixel-button inline-flex h-8 cursor-pointer items-center px-3 font-display text-sm font-bold" (click)="submitReply(comment.id)">
+														Responder
+													</button>
+													<button type="button" class="pixel-frame pixel-quiet grid size-8 place-items-center [--frame-size:2px]" (click)="cancelReply()" title="Cancelar" aria-label="Cancelar respuesta">
+														<svg [attr.viewBox]="icons['close'].box" class="size-3" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['close'].path" /></svg>
+													</button>
+												</div>
+											}
+
+											<!-- The answers, under the comment, behind a line. -->
+											@if (comment.replies && comment.replies.length > 0) {
+												<div class="mt-3 space-y-2.5 border-l-2 border-slate-400/20 pl-3">
+													@for (reply of comment.replies; track reply.id) {
+														<div class="space-y-0.5 text-sm">
+															<div class="flex items-center gap-1.5">
+																<span class="font-bold">{{ reply.author }}</span>
+																@if (reply.isAuthor) {
+																	<span class="bg-accent-pink/20 px-1.5 text-[0.62rem] font-bold text-accent-pink">Creador</span>
+																}
+																<span class="text-xs opacity-50">{{ reply.relativeTime }}</span>
+
+																<div class="ml-auto flex items-center gap-2">
+																	@if (isSelf(reply.username)) {
+																		<button type="button" class="cursor-pointer text-xs font-bold text-(--login-error) opacity-80 hover:opacity-100" (click)="deleteComment(reply.id)" title="Eliminar mi respuesta">
+																			Eliminar
+																		</button>
+																	} @else {
+																		<button type="button" class="cursor-pointer text-xs font-bold opacity-50 hover:text-(--login-error) hover:opacity-100" (click)="openReportCommentModal(reply)" title="Reportar respuesta">
+																			Reportar
+																		</button>
+																	}
+																</div>
+															</div>
+															<p class="opacity-75">{{ reply.content }}</p>
+														</div>
+													}
+												</div>
+											}
+										</div>
+									</div>
+								</div>
 							}
 						</div>
+
+						<!-- "See more comments", when there are more than the first few. -->
+						@if (comments().length > commentsInitialLimit) {
+							<button
+								type="button"
+								class="pixel-frame pixel-quiet h-10 w-full font-display text-base font-semibold"
+								(click)="showAllComments.update(v => !v)"
+							>
+								{{ showAllComments() ? 'Mostrar menos comentarios' : 'Ver más comentarios (' + (comments().length - commentsInitialLimit) + ' más)' }}
+							</button>
+						}
 					</section>
+
+					<div class="h-px w-full bg-slate-400/15" aria-hidden="true"></div>
+
+					<!-- More of the same author. -->
+					@if (creatorAnimations().length > 0) {
+						<section class="space-y-3">
+							<div class="flex items-center justify-between gap-3">
+								<h2 class="pixel-outline truncate font-display text-xl font-semibold [--outline-color:var(--login-outline)] [--outline-extra:2px_2px_0_var(--login-outline)]">Más de {{ animation().author }}</h2>
+								<span class="flex-shrink-0 text-xs opacity-60">{{ creatorAnimations().length }} animaciones</span>
+							</div>
+
+							<div class="space-y-2">
+								@for (item of creatorAnimations(); track item.id) {
+									<ng-container *ngTemplateOutlet="suggestion; context: { $implicit: item, showAuthor: false }" />
+								}
+							</div>
+						</section>
+
+						<div class="h-px w-full bg-slate-400/15" aria-hidden="true"></div>
+					}
+
+					<!-- Similar animations, by their tags and their category. -->
+					@if (similarAnimations().length > 0) {
+						<section class="space-y-3 pb-2">
+							<div class="flex items-center justify-between gap-3">
+								<h2 class="pixel-outline font-display text-xl font-semibold [--outline-color:var(--login-outline)] [--outline-extra:2px_2px_0_var(--login-outline)]">Animaciones similares</h2>
+								<span class="flex-shrink-0 text-xs opacity-60">{{ similarAnimations().length }} sugerencias</span>
+							</div>
+
+							<div class="space-y-2">
+								@for (item of similarAnimations(); track item.id) {
+									<ng-container *ngTemplateOutlet="suggestion; context: { $implicit: item, showAuthor: true }" />
+								}
+							</div>
+						</section>
+					}
 				}
 			</div>
 		</aside>

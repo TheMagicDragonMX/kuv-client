@@ -8,6 +8,7 @@ import {
 	inject,
 	signal,
 } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AvatarComponent } from '../../components/avatar/avatar.component';
@@ -28,6 +29,12 @@ import { UsersService } from '../../services/middle/users.service';
 import { ReportsService } from '../../services/middle/reports.service';
 import { SnackbarService } from '../../services/snackbar.service';
 import { HEART, ICONS } from '../home/animation-card.component';
+import { loadingProgram } from './loading-program';
+
+/**
+ * The program the cube runs when the program of a creation could not be loaded: nothing.
+ */
+const EMPTY_PROGRAM: Program = { version: 1, scripts: [] };
 
 /**
  * A pixel icon: the grid it is drawn on (its view box) and the squares that are on.
@@ -146,6 +153,32 @@ export class AnimationDetailPage implements OnInit {
 	private readonly feedService = inject(FeedService);
 	private readonly reportsService = inject(ReportsService);
 	protected readonly currentUser = inject(CurrentUser);
+
+	/**
+	 * True while what describes the creation is being fetched, so the panel shows skeletons.
+	 */
+	protected readonly infoLoading = signal(false);
+
+	/**
+	 * True while the program of the creation is being fetched, so the cube shows the loader.
+	 */
+	protected readonly programLoading = signal(false);
+
+	/**
+	 * What the cube runs: the loader on every face while the program is on its way, and then the
+	 * program of the animation.
+	 */
+	protected readonly cubeProgram = computed(() => this.programLoading() ? loadingProgram() : { program: this.animation().program, environment: this.animation().environment });
+
+	/**
+	 * Widths of the skeleton lines of the panel while it loads.
+	 */
+	protected readonly skeletonLines = [ 'w-full', 'w-11/12', 'w-3/4' ];
+
+	/**
+	 * True while a like is on its way to the API, so another press waits for it.
+	 */
+	private sendingLike = false;
 
 	/**
 	 * The pixel icons of the page.
@@ -551,65 +584,82 @@ export class AnimationDetailPage implements OnInit {
 	 * Load animation from API if numeric ID, or from catalog/examples if string key.
 	 */
 	protected loadAnimation (id: string): void {
-		const isNumeric = /^\d+$/.test(id);
-
-		if (isNumeric) {
-			const numericId = parseInt(id, 10);
-			this.creationsService.getCreation({ id: numericId }).subscribe({
-				next: (detail) => {
-					try {
-						const parsed = this.creationsService.parseCreation(detail);
-						this.animation.set({
-							id: String(detail.id),
-							numericId: detail.id,
-							title: detail.title,
-							description: detail.description || 'Animación creada con bloques en KUV.',
-							author: `Usuario #${detail.userId}`,
-							authorId: detail.userId,
-							authorUsername: `user_${detail.userId}`,
-							authorPhoto: null,
-							authorFollowers: 0,
-							isFollowing: false,
-							createdAt: detail.createdAt.slice(0, 10),
-							views: 1,
-							likes: 0,
-							liked: false,
-							saved: false,
-							category: 'Comunidad',
-							tags: [ '#Comunidad', '#LEDMatrix', '#Cube3D' ],
-							program: parsed.program,
-							environment: parsed.environment,
-						});
-
-						// The cube runs the new program by itself (autoplay), once its environment is in place.
-						// Fetch owner user profile to show real author name and avatar
-						this.usersService.profile({ id: detail.userId }).subscribe({
-							next: (profile) => {
-								this.animation.update((curr) => ({
-									...curr,
-									author: profile.username,
-									authorUsername: profile.username,
-									authorPhoto: profile.photo,
-									authorBio: profile.bio ?? undefined,
-									authorFollowers: profile.followers,
-									isFollowing: profile.youFollow,
-								}));
-							},
-						});
-					} catch {
-						this.snackbar.show('El formato del programa de la animación no es compatible.');
-					}
-
-					this.refreshComments(id, this.animation().authorUsername);
-				},
-				error: () => {
-					// Fallback to example if not found on server
-					this.loadFromCatalog(id);
-				},
-			});
-		} else 
+		if (!/^\d+$/.test(id)) {
+			this.infoLoading.set(false);
+			this.programLoading.set(false);
 			this.loadFromCatalog(id);
-		
+			return;
+		}
+
+		const numericId = parseInt(id, 10);
+
+		this.infoLoading.set(true);
+		this.programLoading.set(true);
+
+		/**
+		 * What describes the creation and its program come in two calls, so the panel can show its
+		 * details while the cube still shows the loader.
+		 */
+		this.creationsService.getCreationInfo({ id: numericId }).subscribe({
+			next: (info) => {
+				this.animation.update((current) => ({
+					...current,
+					id: String(info.id),
+					numericId: info.id,
+					title: info.title,
+					description: info.description || 'Animación creada con bloques en KUV.',
+					author: info.authorUsername,
+					authorId: info.authorId,
+					authorUsername: info.authorUsername,
+					authorPhoto: info.authorPhoto,
+					authorBio: undefined,
+					authorFollowers: 0,
+					isFollowing: false,
+					createdAt: info.createdAt.slice(0, 10),
+					views: 1,
+					likes: info.likes,
+					liked: info.likedByViewer,
+					saved: false,
+					category: 'Comunidad',
+					tags: [ '#Comunidad', '#LEDMatrix', '#Cube3D' ],
+				}));
+				this.infoLoading.set(false);
+
+				/**
+				 * The profile of the author says whether the user follows them.
+				 */
+				this.usersService.profile({ id: info.authorId }).subscribe({
+					next: (profile) => {
+						this.animation.update((current) => ({
+							...current,
+							authorBio: profile.bio ?? undefined,
+							authorFollowers: profile.followers,
+							isFollowing: profile.youFollow,
+						}));
+					},
+				});
+
+				this.refreshComments(id, info.authorUsername);
+			},
+			error: (error: HttpErrorResponse) => {
+				this.infoLoading.set(false);
+				this.snackbar.show(404 === error.status ? 'Esta animación no existe.' : 'No se pudo cargar la animación.');
+			},
+		});
+
+		this.creationsService.getProgram({ id: numericId }).subscribe({
+			next: (file) => {
+				this.animation.update((current) => ({ ...current, program: file.program, environment: file.environment }));
+				this.programLoading.set(false);
+			},
+			error: (error: unknown) => {
+				this.animation.update((current) => ({ ...current, program: EMPTY_PROGRAM, environment: undefined }));
+				this.programLoading.set(false);
+				this.snackbar.show(error instanceof HttpErrorResponse
+					? 'No se pudo cargar el programa de la animación.'
+					: 'El formato del programa de la animación no es compatible.');
+			},
+		});
 	}
 
 	private loadFromCatalog (id: string): void {
@@ -668,19 +718,42 @@ export class AnimationDetailPage implements OnInit {
 	 * Toggle like on the animation.
 	 */
 	protected toggleLike (): void {
-		this.animation.update((curr) => {
-			const nextLiked = !curr.liked;
-			const nextLikes = nextLiked ? curr.likes + 1 : Math.max(0, curr.likes - 1);
-			return {
-				...curr,
-				liked: nextLiked,
-				likes: nextLikes,
-			};
-		});
+		const numericId = this.animation().numericId;
 
-		if (this.animation().liked) 
-			this.snackbar.show('¡Te gustó esta animación!');
-		
+		if (this.sendingLike)
+			return;
+
+		const liking = !this.animation().liked;
+
+		this.setLiked(liking);
+
+		/**
+		 * The animations of the catalog are examples, not creations: their like stays on the page.
+		 */
+		if (undefined === numericId)
+			return;
+
+		this.sendingLike = true;
+
+		(liking ? this.creationsService.likeCreation({ id: numericId }) : this.creationsService.unlikeCreation({ id: numericId })).subscribe({
+			next: () => {
+				this.sendingLike = false;
+			},
+			error: () => {
+				this.sendingLike = false;
+				this.setLiked(!liking);
+				this.snackbar.show(liking ? 'No se pudo dar me gusta a la animación.' : 'No se pudo quitar el me gusta.');
+			},
+		});
+	}
+
+	/**
+	 * Marks the animation as liked by the user or not, and counts their like in or out.
+	 */
+	private setLiked (liked: boolean): void {
+		this.animation.update((current) => current.liked === liked
+			? current
+			: { ...current, liked, likes: Math.max(0, current.likes + (liked ? 1 : -1)) });
 	}
 
 	/**

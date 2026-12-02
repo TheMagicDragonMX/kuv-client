@@ -2,7 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { environment } from '@environment';
-import { CreationFormPayload, CreationParams, CreationVisibilityPayload, UserCreation, UserCreationDetail, UserParams } from '../../models';
+import { ProgramFile } from '../../cube';
+import { CreationFormPayload, CreationParams, CreationVisibilityPayload, FeedCreation, UserCreation, UserCreationDetail, UserParams } from '../../models';
 
 /**
  * Talks to the API's creation endpoints. It only makes the calls: building the form data and
@@ -45,6 +46,25 @@ export class CreationsHttpService {
 	getCreation (params: CreationParams): Observable<UserCreationDetail> {
 		return this.http.get<UserCreationDetail>(`${this.endpoint}/${params.id}`).pipe(
 			tap((response) => console.log('Creation by id', response)),
+		);
+	}
+
+	/**
+	 * What describes a creation, without its program: its author (with the path of their picture)
+	 * and its likes, like a creation of the feed.
+	 */
+	getCreationInfo (params: CreationParams): Observable<FeedCreation> {
+		return this.http.get<FeedCreation>(`${this.endpoint}/${params.id}/info`).pipe(
+			tap((response) => console.log('Info of a creation', response)),
+		);
+	}
+
+	/**
+	 * The program file of a creation alone, as the API stores it.
+	 */
+	getProgramFile (params: CreationParams): Observable<ProgramFile> {
+		return this.http.get<ProgramFile>(`${this.endpoint}/${params.id}/program`).pipe(
+			tap((response) => console.log('Program file of a creation', response)),
 		);
 	}
 

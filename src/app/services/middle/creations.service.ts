@@ -1,12 +1,13 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '@environment';
-import { PreviewVideos, createProgramFile, readProgramFile } from '../../cube';
+import { LoadedProgramFile, PreviewVideos, createProgramFile, readProgramFile } from '../../cube';
 import {
 	CreationFormPayload,
 	CreationParams,
 	CreationPayload,
 	CreationVisibilityPayload,
+	FeedCreation,
 	ParsedUserCreation,
 	UserCreation,
 	UserCreationDetail,
@@ -46,6 +47,27 @@ export class CreationsService {
 	 */
 	getCreation (params: CreationParams): Observable<UserCreationDetail> {
 		return this.http.getCreation(params);
+	}
+
+	/**
+	 * What describes a creation, without its program: its author and its likes, like a creation of
+	 * the feed. The picture of the author gets its whole address, since the API answers with a path
+	 * on itself.
+	 */
+	getCreationInfo (params: CreationParams): Observable<FeedCreation> {
+		return this.http.getCreationInfo(params).pipe(
+			map((creation) => creation.authorPhoto ? { ...creation, authorPhoto: `${environment.apiUrl}${creation.authorPhoto}` } : creation),
+		);
+	}
+
+	/**
+	 * The program of a creation and its environment, checked and ready for the engine. The
+	 * observable fails with a ProgramError, saying where, if the program file is not valid.
+	 */
+	getProgram (params: CreationParams): Observable<LoadedProgramFile> {
+		return this.http.getProgramFile(params).pipe(
+			map((programFile) => readProgramFile(programFile)),
+		);
 	}
 
 	/**
