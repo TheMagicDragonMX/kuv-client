@@ -7,6 +7,7 @@ import {
 	computed,
 	inject,
 	signal,
+	viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -58,6 +59,9 @@ const PIXEL_ICONS: Record<string, PixelIcon> = {
 	heart: { box: '0 0 7 6', path: HEART },
 	save: ICONS.save,
 	back: { box: '0 0 6 9', path: 'M4 0h2v1H4z M3 1h2v1H3z M2 2h2v1H2z M1 3h2v1H1z M0 4h2v1H0z M1 5h2v1H1z M2 6h2v1H2z M3 7h2v1H3z M4 8h2v1H4z' },
+	next: { box: '0 0 6 9', path: 'M0 0h2v1H0z M1 1h2v1H1z M2 2h2v1H2z M3 3h2v1H3z M4 4h2v1H4z M3 5h2v1H3z M2 6h2v1H2z M1 7h2v1H1z M0 8h2v1H0z' },
+	side: { box: '0 0 7 7', path: 'M0 0h7v1H0z M0 6h7v1H0z M0 1h1v5H0z M6 1h1v5H6z M2 2h3v3H2z' },
+	top: { box: '0 0 7 7', path: 'M3 0h1v1H3z M2 1h3v1H2z M1 2h5v1H1z M0 3h7v1H0z M1 4h5v1H1z M2 5h3v1H2z M3 6h1v1H3z' },
 	play: { box: '0 0 4 7', path: 'M0 0h1v7H0z M1 1h1v5H1z M2 2h1v3H2z M3 3h1v1H3z' },
 	pause: { box: '0 0 5 7', path: 'M0 0h2v7H0z M3 0h2v7H3z' },
 	restart: { box: '0 0 7 7', path: 'M1 0h3v1H1z M0 1h1v5H0z M1 6h5v1H1z M6 3h1v3H6z M4 0h1v3H4z M3 1h1v1H3z M5 1h1v1H5z' },
@@ -155,6 +159,30 @@ export class AnimationDetailPage implements OnInit {
 	protected readonly currentUser = inject(CurrentUser);
 
 	/**
+	 * The top face, for the button that shows it.
+	 */
+	protected readonly topFace = Face.TOP;
+
+	/**
+	 * The cube of the page, as a signal, so what depends on its camera follows it.
+	 */
+	private readonly cube = viewChild<CubeComponent>('cube');
+
+	/**
+	 * True while the camera shows the top face.
+	 */
+	protected readonly topShown = computed(() => Face.TOP === this.cube()?.camera());
+
+	/**
+	 * True while the camera shows a side face head-on.
+	 */
+	protected readonly sideShown = computed(() => {
+		const camera = this.cube()?.camera();
+
+		return undefined !== camera && 'spin' !== camera && 'still' !== camera && Face.TOP !== camera;
+	});
+
+	/**
 	 * True while what describes the creation is being fetched, so the panel shows skeletons.
 	 */
 	protected readonly infoLoading = signal(false);
@@ -189,17 +217,6 @@ export class AnimationDetailPage implements OnInit {
 	 * Mobile toggle for collapsing/expanding the side panel.
 	 */
 	protected readonly sidePanelOpen = signal<boolean>(true);
-
-	/**
-	 * Faces available for camera alignment.
-	 */
-	protected readonly faces: { label: string; value: Face }[] = [
-		{ label: 'Frente', value: Face.FRONT },
-		{ label: 'Atrás', value: Face.BACK },
-		{ label: 'Izq', value: Face.LEFT },
-		{ label: 'Der', value: Face.RIGHT },
-		{ label: 'Arriba', value: Face.TOP },
-	];
 
 	/**
 	 * Library of community catalog animations (examples + feed) used for similarity matching.
@@ -1198,7 +1215,7 @@ export class AnimationDetailPage implements OnInit {
 	 * Play or restart cube animation.
 	 */
 	protected playAnimation (): void {
-		this.cubeRef?.run(this.animation().program);
+		this.cubeRef?.run(this.cubeProgram().program);
 	}
 
 	/**

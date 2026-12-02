@@ -11,61 +11,67 @@
 		aria-label="Animación virtual del cubo LED KUV"
 	/>
 
-	<!-- The camera views, floating on the right, in the middle of the height. -->
-	<div
-		class="pixel-frame absolute top-1/2 right-4 z-10 flex -translate-y-1/2 flex-col gap-2 bg-(--surface) p-2 backdrop-blur-[10px] [--frame-color:var(--login-card-line)] [--frame-extra:0_18px_36px_-12px_var(--login-drop)] [--frame-size:3px]"
-		role="group"
-		aria-label="Vistas de cámara"
-	>
-		<button
-			type="button"
-			class="pixel-frame pixel-quiet h-9 px-3 font-display text-sm font-semibold"
-			[attr.aria-pressed]="cube.camera() === 'spin'"
-			(click)="cube.spin()"
-			title="Rotación continua de 360°"
-		>
-			Girar
-		</button>
-		@for (face of faces; track face.value) {
+	<!-- The bar at the bottom of the space of the cube: the camera on the left and the actions on the right. -->
+	<div class="pointer-events-none absolute inset-x-4 bottom-4 z-20 flex flex-wrap items-end justify-between gap-3 sm:inset-x-6 sm:bottom-6 lg:left-[28.5rem]">
+		<!-- The camera: the arrows go round the sides, or turn the top while it is shown; the buttons in the middle show a side or the top. Turning the cube by hand leaves them all off. -->
+		<div class="pixel-frame pointer-events-auto flex items-center gap-2 bg-(--surface) p-2 backdrop-blur-[10px] [--frame-color:var(--login-card-line)] [--frame-size:3px]" role="group" aria-label="Cámara">
 			<button
 				type="button"
-				class="pixel-frame pixel-quiet h-9 px-3 font-display text-sm font-semibold"
-				[attr.aria-pressed]="cube.camera() === face.value"
-				(click)="cube.showFace(face.value)"
+				class="pixel-frame pixel-quiet grid size-9 place-items-center"
+				(click)="cube.turn(-1)"
+				[title]="topShown() ? 'Girar la cara de arriba a la izquierda' : 'Ver la cara de la izquierda'"
+				[attr.aria-label]="topShown() ? 'Girar la cara de arriba a la izquierda' : 'Ver la cara de la izquierda'"
 			>
-				{{ face.label }}
+				<svg [attr.viewBox]="icons['back'].box" class="h-3.5 w-2.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['back'].path" /></svg>
 			</button>
-		}
-	</div>
-
-	<!-- The actions, floating in the bottom right corner. -->
-	<div class="absolute right-6 bottom-6 z-20 flex flex-wrap items-center justify-end gap-3">
-		<!-- To show it on a real cube: a saved creation goes by its id, and the server sends the program. -->
-		<app-cube-send [creationId]="animation().numericId ?? null" [program]="animation().program" [environment]="animation().environment" />
-
-		<!-- Playback, as one panel of three quiet buttons. -->
-		<div class="pixel-frame flex items-center gap-2 bg-(--surface) p-2 backdrop-blur-[10px] [--frame-color:var(--login-card-line)] [--frame-size:3px]" role="group" aria-label="Reproducción">
-			<button type="button" class="pixel-frame pixel-quiet grid size-9 place-items-center" (click)="playAnimation()" title="Reproducir animación" aria-label="Reproducir animación">
-				<svg [attr.viewBox]="icons['play'].box" class="h-3.5 w-2" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['play'].path" /></svg>
+			<button type="button" class="pixel-frame pixel-quiet inline-flex h-9 items-center gap-2 px-3 font-display text-sm font-semibold" [attr.aria-pressed]="sideShown()" (click)="cube.showSide()" title="Ver un lado del cubo">
+				<svg [attr.viewBox]="icons['side'].box" class="size-3.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['side'].path" /></svg>
+				Lado
 			</button>
-			<button type="button" class="pixel-frame pixel-quiet grid size-9 place-items-center" (click)="stopAnimation()" title="Pausar animación" aria-label="Pausar animación">
-				<svg [attr.viewBox]="icons['pause'].box" class="h-3.5 w-2.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['pause'].path" /></svg>
+			<button type="button" class="pixel-frame pixel-quiet inline-flex h-9 items-center gap-2 px-3 font-display text-sm font-semibold" [attr.aria-pressed]="topShown()" (click)="cube.showFace(topFace)" title="Ver la cara de arriba">
+				<svg [attr.viewBox]="icons['top'].box" class="size-3.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['top'].path" /></svg>
+				Arriba
 			</button>
-			<button type="button" class="pixel-frame pixel-quiet grid size-9 place-items-center" (click)="resetAnimation()" title="Reiniciar animación" aria-label="Reiniciar animación">
-				<svg [attr.viewBox]="icons['restart'].box" class="size-3.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['restart'].path" /></svg>
+			<button
+				type="button"
+				class="pixel-frame pixel-quiet grid size-9 place-items-center"
+				(click)="cube.turn(1)"
+				[title]="topShown() ? 'Girar la cara de arriba a la derecha' : 'Ver la cara de la derecha'"
+				[attr.aria-label]="topShown() ? 'Girar la cara de arriba a la derecha' : 'Ver la cara de la derecha'"
+			>
+				<svg [attr.viewBox]="icons['next'].box" class="h-3.5 w-2.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['next'].path" /></svg>
 			</button>
 		</div>
 
-		<!-- The main action of the page, the lavender 3D button, like "Crear animación" on the home page. -->
-		<button
-			type="button"
-			class="pixel-frame pixel-button inline-flex h-12 cursor-pointer items-center gap-2.5 px-5 font-display text-lg font-bold"
-			(click)="openInEditor()"
-			title="Abrir y editar este programa en el Editor de Bloques"
-		>
-			<svg [attr.viewBox]="icons['edit'].box" class="size-4" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['edit'].path" /></svg>
-			Remix en el editor
-		</button>
+		<!-- The actions. -->
+		<div class="pointer-events-auto flex flex-wrap items-center justify-end gap-3">
+			<!-- To show it on a real cube: a saved creation goes by its id, and the server sends the program. -->
+			<app-cube-send [creationId]="animation().numericId ?? null" [program]="animation().program" [environment]="animation().environment" />
+
+			<!-- Playback, as one panel of three quiet buttons. -->
+			<div class="pixel-frame flex items-center gap-2 bg-(--surface) p-2 backdrop-blur-[10px] [--frame-color:var(--login-card-line)] [--frame-size:3px]" role="group" aria-label="Reproducción">
+				<button type="button" class="pixel-frame pixel-quiet grid size-9 place-items-center" (click)="playAnimation()" title="Reproducir animación" aria-label="Reproducir animación">
+					<svg [attr.viewBox]="icons['play'].box" class="h-3.5 w-2" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['play'].path" /></svg>
+				</button>
+				<button type="button" class="pixel-frame pixel-quiet grid size-9 place-items-center" (click)="stopAnimation()" title="Pausar animación" aria-label="Pausar animación">
+					<svg [attr.viewBox]="icons['pause'].box" class="h-3.5 w-2.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['pause'].path" /></svg>
+				</button>
+				<button type="button" class="pixel-frame pixel-quiet grid size-9 place-items-center" (click)="resetAnimation()" title="Reiniciar animación" aria-label="Reiniciar animación">
+					<svg [attr.viewBox]="icons['restart'].box" class="size-3.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['restart'].path" /></svg>
+				</button>
+			</div>
+
+			<!-- The main action of the page, the lavender 3D button, like "Crear animación" on the home page. -->
+			<button
+				type="button"
+				class="pixel-frame pixel-button inline-flex h-12 cursor-pointer items-center gap-2.5 px-5 font-display text-lg font-bold"
+				(click)="openInEditor()"
+				title="Abrir y editar este programa en el Editor de Bloques"
+			>
+				<svg [attr.viewBox]="icons['edit'].box" class="size-4" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="icons['edit'].path" /></svg>
+				Remix en el editor
+			</button>
+		</div>
 	</div>
 
 	<!-- On small screens, a button to hide or show the panel. -->

@@ -70,6 +70,23 @@ const GLIDE_MS = 1000;
 const MAX_STEP_S = 0.1;
 
 /**
+ * Smallest change of the angles of the camera, in radians, that counts as the user turning it.
+ * Below it, a grab is only a click or a zoom.
+ */
+const TURN_EPSILON = 0.002;
+
+/**
+ * Quarter of a turn, in radians: from one side face to the next.
+ */
+const QUARTER = Math.PI / 2;
+
+/**
+ * The side faces in the order they come into view turning to the right: the face on the right
+ * of the one shown is the next one.
+ */
+const SIDES_TO_THE_RIGHT: readonly Face[] = [ Face.FRONT, Face.RIGHT, Face.BACK, Face.LEFT ];
+
+/**
  * The camera and its controls, which can also be sent to look at a face.
  */
 export class CameraRig {
@@ -113,6 +130,18 @@ export class CameraRig {
 	/**
 	 * @param domElement Element that receives the mouse and touch input (the canvas).
 	 */
+	/**
+	 * Called when the user turns the camera by dragging it (not when they only zoom, and not when
+	 * the camera turns by itself), once per grab.
+	 */
+	onUserTurn: (() => void) | null = null;
+
+	/**
+	 * The angles of the camera when the user grabbed it, or null when they have not grabbed it or
+	 * already turned it in this grab.
+	 */
+	private grabbedAt: THREE.Spherical | null = null;
+
 	constructor (domElement: HTMLElement) {
 		this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
 		this.camera.position.set(0, 2.2, 7.5);
@@ -136,6 +165,25 @@ export class CameraRig {
 		this.controls.addEventListener('start', () => {
 			this.transition = undefined;
 			this.held = true;
+			this.grabbedAt = this.angles();
+		});
+
+		/**
+		 * A grab that changes the angles is the user turning the camera; one that only changes the
+		 * distance is a zoom.
+		 */
+		this.controls.addEventListener('change', () => {
+			const from = this.grabbedAt;
+
+			if (!this.held || !from)
+				return;
+
+			const now = this.angles();
+
+			if (Math.abs(now.theta - from.theta) > TURN_EPSILON || Math.abs(now.phi - from.phi) > TURN_EPSILON) {
+				this.grabbedAt = null;
+				this.onUserTurn?.();
+			}
 		});
 
 		this.controls.addEventListener('end', () => {
@@ -178,6 +226,57 @@ export class CameraRig {
 			fromPhi: spherical.phi,
 			toTheta: spherical.theta + delta,
 			toPhi: face === Face.TOP ? TOP_VIEW_POLAR : SIDE_VIEW_POLAR,
+			duration,
+		};
+	}
+
+	/**
+	 * The side face the camera is closest to looking at, by the angle around the cube.
+	 */
+	nearestSide (): Face {
+		const theta = this.angles().theta;
+		let nearest = Face.FRONT;
+		let best = Infinity;
+
+		for (const face of SIDES_TO_THE_RIGHT) {
+			const away = Math.abs(Math.atan2(Math.sin(FACE_AZIMUTH[face] - theta), Math.cos(FACE_AZIMUTH[face] - theta)));
+
+			if (away < best) {
+				best = away;
+				nearest = face;
+			}
+		}
+
+		return nearest;
+	}
+
+	/**
+	 * The side face next to one, on its right (`1`) or on its left (`-1`), as the camera sees them.
+	 */
+	sideNextTo (face: Face, direction: 1 | -1): Face {
+		const index = Math.max(0, SIDES_TO_THE_RIGHT.indexOf(face));
+
+		return SIDES_TO_THE_RIGHT[(index + direction + SIDES_TO_THE_RIGHT.length) % SIDES_TO_THE_RIGHT.length];
+	}
+
+	/**
+	 * Smoothly turns the view of the top face a quarter of a turn, clockwise (`1`) or counterclockwise
+	 * (`-1`), as seen on the screen: the camera goes round the cube while it looks down at the top,
+	 * and ends square with a side, so the top shows straight.
+	 */
+	turnTop (direction: 1 | -1, duration = VIEW_TRANSITION_MS): void {
+		const { theta, phi } = this.angles();
+		const square = Math.round(theta / QUARTER) * QUARTER;
+
+		this.controls.autoRotate = false;
+		this.transition = {
+			startTime: performance.now(),
+			fromTheta: theta,
+			fromPhi: phi,
+
+			// The camera going round to the right (more theta) makes the picture turn clockwise.
+			toTheta: square + direction * QUARTER,
+			toPhi: TOP_VIEW_POLAR,
 			duration,
 		};
 	}
@@ -263,6 +362,14 @@ export class CameraRig {
 			element.getRootNode = () => this.root;
 
 		this.controls.dispose();
+	}
+
+	/**
+	 * The angles of the camera around its target: `theta` around the vertical axis (0 looks from
+	 * +Z) and `phi` down from it.
+	 */
+	private angles (): THREE.Spherical {
+		return new THREE.Spherical().setFromVector3(this.camera.position.clone().sub(this.controls.target));
 	}
 
 	/**

@@ -14,10 +14,14 @@
  *   stop()              stop the scripts, keep what the cube shows
  *   reset()             stop and clear the cube (the environment stays)
  *   showFace(face)      turn the camera to a face
+ *   showSide()          turn the camera to the side face it is closest to
+ *   turn(direction)     with the top shown, turn its view a quarter (1 clockwise, -1 the other way);
+ *                       otherwise show the side face on the right (1) or on the left (-1)
  *   spin()              go back to the slow rotation
  *   running()           signal: is a program running?
  *   problem()           signal: message about why the last run failed, or null
- *   camera()            signal: the face being shown, or 'spin'
+ *   camera()            signal: the face being shown, 'spin', or 'still' (also once the user turns
+ *                       the camera by hand, so no face is shown head-on any more)
  *
  * Inputs: `program` (what to run), `autoplay` (run it whenever it changes), `config`
  * (engine settings for programs that do not set their own, like `topAnchor` and `floor`) and
@@ -193,7 +197,7 @@ export class CubeComponent implements AfterViewInit, OnDestroy {
 
 	/**
 	 * Face the camera is turned to, 'spin' for the continuous rotation, or 'still' when it
-	 * stopped where it was (see `holdStill`).
+	 * stopped where it was (see `holdStill`) or the user turned it by hand.
 	 */
 	readonly camera = this.cameraState.asReadonly();
 
@@ -282,6 +286,9 @@ export class CubeComponent implements AfterViewInit, OnDestroy {
 		const element = this.host().nativeElement;
 
 		this.view = new CubeView(element, this.player.state);
+
+		// Turning the camera by hand leaves the face it was showing.
+		this.view.onUserTurn(() => this.cameraState.set('still'));
 		this.applyFog();
 		this.refreshOutline();
 
@@ -749,6 +756,35 @@ export class CubeComponent implements AfterViewInit, OnDestroy {
 	showFace (face: Face): void {
 		this.view?.lookAtFace(face);
 		this.cameraState.set(face);
+	}
+
+	/**
+	 * Smoothly turns the camera to the side face it is closest to.
+	 */
+	showSide (): void {
+		if (this.view)
+			this.showFace(this.view.nearestSide());
+	}
+
+	/**
+	 * With the top face shown, turns its view a quarter of a turn: clockwise (`1`) or the other way
+	 * (`-1`). Otherwise shows the side face on the right (`1`) or on the left (`-1`) of the one shown,
+	 * or of the one the camera is closest to.
+	 */
+	turn (direction: 1 | -1): void {
+		if (!this.view)
+			return;
+
+		const camera = this.cameraState();
+
+		if (Face.TOP === camera) {
+			this.view.turnTop(direction);
+			return;
+		}
+
+		const from = 'spin' === camera || 'still' === camera ? this.view.nearestSide() : camera;
+
+		this.showFace(this.view.sideNextTo(from, direction));
 	}
 
 	/**

@@ -136,6 +136,35 @@ export class CubeView {
 	}
 
 	/**
+	 * Says when the user turns the camera by dragging it (not when they only zoom), once per grab.
+	 */
+	onUserTurn (listener: () => void): void {
+		this.rig.onUserTurn = listener;
+	}
+
+	/**
+	 * The side face the camera is closest to looking at.
+	 */
+	nearestSide (): Face {
+		return this.rig.nearestSide();
+	}
+
+	/**
+	 * The side face next to one, on its right (`1`) or on its left (`-1`), as the camera sees them.
+	 */
+	sideNextTo (face: Face, direction: 1 | -1): Face {
+		return this.rig.sideNextTo(face, direction);
+	}
+
+	/**
+	 * Smoothly turns the view of the top face a quarter of a turn, clockwise (`1`) or
+	 * counterclockwise (`-1`) as seen on the screen.
+	 */
+	turnTop (direction: 1 | -1): void {
+		this.rig.turnTop(direction);
+	}
+
+	/**
 	 * How far the camera has to turn to look at a face head-on, in radians.
 	 */
 	angleTo (face: Face): number {
