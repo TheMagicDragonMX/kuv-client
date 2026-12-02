@@ -87,16 +87,15 @@ const WAVE_STEP_MS = 90;
 							<span class="truncate"><span class="font-normal opacity-75">por</span> {{ top.author }}</span>
 						</span>
 						<p class="line-clamp-5 max-w-prose leading-relaxed whitespace-pre-line" [class.opacity-85]="!!top.description" [class.italic]="!top.description" [class.opacity-60]="!top.description">{{ top.description || 'Su autor no escribió una descripción.' }}</p>
-						<!-- The actions, side by side and as tall as each other: quiet buttons, see-through with a faint pixel border, so they do not compete with the animation. The border lights up in the accent under the pointer; the like button turns the color of the likes while the user likes it. -->
+						<!-- The actions, side by side and as tall as each other: quiet buttons (pixel-quiet), so they do not compete with the animation; the like button turns the color of the likes while the user likes it. -->
 						<div class="mt-1 flex w-full items-stretch gap-3 sm:w-auto">
-							<button type="button" class="pixel-frame inline-flex h-9 flex-1 cursor-pointer items-center justify-center gap-2 bg-slate-400/10 px-3.5 font-display text-base font-bold transition-colors duration-150 [--frame-color:var(--login-card-line)] [--frame-size:3px] hover:bg-slate-400/20 hover:[--frame-color:var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--login-focus) focus-visible:outline-dashed motion-reduce:transition-none sm:flex-none" (click)="viewed.emit()">
+							<button type="button" class="pixel-frame pixel-quiet inline-flex h-9 flex-1 items-center justify-center gap-2 px-3.5 font-display text-base font-bold sm:flex-none" (click)="viewed.emit()">
 								<svg viewBox="0 0 5 7" class="h-3.5 w-2.5" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v7H0z M1 1h1v5H1z M2 2h1v3H2z M3 3h1v1H3z" /></svg>
 								Ver animación<span class="sr-only">: {{ top.title }}</span>
 							</button>
 							<button
 								type="button"
-								class="pixel-frame inline-flex h-9 min-w-9 cursor-pointer items-center justify-center gap-1.5 px-2.5 font-display text-base font-bold transition-colors duration-150 [--frame-size:3px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--login-focus) focus-visible:outline-dashed motion-reduce:transition-none"
-								[class]="liked() ? 'bg-[color-mix(in_srgb,var(--like)_15%,transparent)] text-like [--frame-color:color-mix(in_srgb,var(--like)_60%,transparent)]' : 'bg-slate-400/10 [--frame-color:var(--login-card-line)] hover:bg-slate-400/20 hover:[--frame-color:var(--accent)]'"
+								class="pixel-frame pixel-quiet inline-flex h-9 min-w-9 items-center justify-center gap-1.5 px-2.5 font-display text-base font-bold [--quiet-tint:var(--like)]"
 								[attr.aria-pressed]="liked()"
 								[attr.aria-label]="'Me gusta: ' + top.title + ', ' + likes()"
 								[title]="liked() ? 'Te gusta' : 'Me gusta'"

@@ -35,7 +35,7 @@ export const HEART = 'M1 0h2v1H1z M4 0h2v1H4z M0 1h7v1H0z M0 2h7v1H0z M1 3h5v1H1
  * The icons of the save and favorite buttons, drawn in pixels like the heart: the grid each is
  * drawn on (its view box) and the squares that are on.
  */
-const ICONS = {
+export const ICONS = {
 	save: {
 		box: '0 0 5 7',
 		path: 'M0 0h5v5H0z M0 5h2v1H0z M3 5h2v1H3z M0 6h1v1H0z M4 6h1v1H4z',

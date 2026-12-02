@@ -366,6 +366,49 @@
 	}
 }
 
+/* A quiet button of the game-like screens, to go with `pixel-frame`: see-through with a faint pixel
+   border that lights up in the accent under the pointer, so it does not compete with what is
+   around it. While it is on (`aria-pressed="true"`, or `data-active` on things that cannot be
+   pressed, like a label) it takes the color of `--quiet-tint` (the accent by default): its border,
+   its text and a touch of its background. */
+@utility pixel-quiet {
+	--frame-size: 3px;
+	--frame-color: var(--login-card-line);
+
+	background: color-mix(in srgb, var(--color-slate-400) 10%, transparent);
+	cursor: pointer;
+	text-decoration: none;
+	transition: background-color 0.15s, box-shadow 0.15s, color 0.15s;
+
+	&:hover:not(:disabled) {
+		--frame-color: var(--accent);
+
+		background: color-mix(in srgb, var(--color-slate-400) 20%, transparent);
+	}
+
+	&[aria-pressed="true"],
+	&[data-active] {
+		--frame-color: color-mix(in srgb, var(--quiet-tint, var(--accent)) 65%, transparent);
+
+		background: color-mix(in srgb, var(--quiet-tint, var(--accent)) 15%, transparent);
+		color: var(--quiet-tint, var(--accent));
+	}
+
+	&:focus-visible {
+		outline: 2px dashed var(--login-focus);
+		outline-offset: 4px;
+	}
+
+	&:disabled {
+		cursor: default;
+		opacity: 0.4;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
 /* A pixel outline around text, in the eight directions. `--outline-size` sets its width (1px),
    `--outline-color` its color, and `--outline-extra` adds more shadows after it (a glow). */
 @utility pixel-outline {
