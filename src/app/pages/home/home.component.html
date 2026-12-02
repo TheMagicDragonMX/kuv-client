@@ -9,10 +9,10 @@
 			</a>
 		</div>
 
-		<!-- The top animation, big, with the mascot saying hello on its right, above its details. -->
+		<!-- The top animation, big, with the mascot praising it on its right, above its details. Its bubble is one line, as wide as what it says. -->
 		<app-top-animation class="mb-4" [animation]="top()" [loading]="topLoading()" (viewed)="viewTop()">
-			<app-mascot-says class="max-w-96" size="small" [mood]="mood()">
-				<p class="text-[0.95rem] leading-snug font-bold text-balance">{{ greeting() }}</p>
+			<app-mascot-says class="w-fit max-w-full" size="small" [mood]="mood()">
+				<p class="truncate text-[0.95rem] leading-snug font-bold">{{ greeting() }}</p>
 			</app-mascot-says>
 		</app-top-animation>
 

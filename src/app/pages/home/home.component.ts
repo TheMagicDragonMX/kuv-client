@@ -22,6 +22,21 @@ import { TopAnimationComponent } from './top-animation.component';
 const NEW_LIMIT = 20;
 
 /**
+ * What the mascot can say about the top animation, praising it. One is picked at random each time
+ * the page opens. They are short, so they fit on one line of its bubble.
+ */
+const PRAISES = [
+	'¿Qué te parece? Impresionante, ¿no?',
+	'¡Mira nada más qué maravilla!',
+	'¡Esta me encanta! ¿Y a ti?',
+	'¡Qué brillo! ¿Verdad que sí?',
+	'Uf, ¡esta sí que está genial!',
+	'¿Ya la viste? ¡Está increíble!',
+	'¡Pura magia de LEDs!',
+	'¡Así se ilumina un cubo!',
+];
+
+/**
  * Milliseconds the mascot keeps a mood after reacting to something, before it calms down again.
  */
 const MOOD_TIME = 1600;
@@ -86,13 +101,22 @@ export class HomePage {
 	protected readonly mood = signal<MascotMood>('calm');
 
 	/**
-	 * What the mascot says: hello to the user by name, once their profile is known.
+	 * What the mascot says, on one line: a phrase praising the top animation, or while there is
+	 * none, hello to the user (by name, once their profile is known).
 	 */
 	protected readonly greeting = computed(() => {
+		if (this.top())
+			return this.praise;
+
 		const name = this.me()?.username;
 
-		return `¡Hola${name ? `, ${name}` : ''}! Dale corazón a lo que te guste.`;
+		return `¡Hola${name ? `, ${name}` : ''}!`;
 	});
+
+	/**
+	 * The phrase the mascot praises the top animation with, picked at random when the page opens.
+	 */
+	private readonly praise = PRAISES[Math.floor(Math.random() * PRAISES.length)];
 
 	/**
 	 * The signed-in user's profile, which the header asks for.

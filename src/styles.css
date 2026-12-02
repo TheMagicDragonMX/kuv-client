@@ -127,17 +127,17 @@
 	}
 }
 
-/* The mascot floats up and down in two steps, like a sprite. */
+/* The mascot floats up and down smoothly, slowing down at the top and at the bottom. */
 @theme {
-	--animate-mascot-float: mascot-float 1.6s linear infinite;
+	--animate-mascot-float: mascot-float 2.8s ease-in-out infinite;
 
 	@keyframes mascot-float {
-		0%, 49% {
+		0%, 100% {
 			transform: translateY(0);
 		}
 
-		50%, 100% {
-			transform: translateY(-3px);
+		50% {
+			transform: translateY(-4px);
 		}
 	}
 }
@@ -268,7 +268,9 @@
 
 /* Colors of the login page. The card and the fields are see-through so the cube shows behind
    them; the buttons and the marks of the focus share a soft lavender that does not shout over
-   the scenes of the cube. */
+   the scenes of the cube. The speech bubble of the mascot is a quiet dark gray in the dark theme,
+   so it does not pull the eye, and white in the light one. Its fill is opaque: its tail is drawn
+   as the fill over the outline. */
 :root {
 	--login-card: rgba(12, 18, 26, 0.36);
 	--login-card-line: rgba(159, 176, 196, 0.24);
@@ -288,9 +290,9 @@
 	--login-button-line: #2a3160;
 	--login-done: #9ed9b3;
 	--login-done-edge: #6fb48a;
-	--login-bubble: #f5f7fa;
-	--login-bubble-ink: #1b2433;
-	--login-bubble-line: #9fb0c4;
+	--login-bubble: #161d27;
+	--login-bubble-ink: #c9d3df;
+	--login-bubble-line: #2e3a4b;
 	--login-outline: #0b0f1e;
 	--login-halo: rgba(7, 11, 34, 0.62);
 }
@@ -308,6 +310,9 @@
 	--login-error-bg: rgba(185, 28, 28, 0.08);
 	--login-warning: #b45309;
 	--login-warning-bg: rgba(180, 83, 9, 0.09);
+	--login-bubble: #f5f7fa;
+	--login-bubble-ink: #1b2433;
+	--login-bubble-line: #9fb0c4;
 	--login-outline: #ffffff;
 	--login-halo: rgba(255, 255, 255, 0.7);
 }

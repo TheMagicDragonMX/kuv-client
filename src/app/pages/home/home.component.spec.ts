@@ -190,6 +190,16 @@ describe('HomePage', () => {
 			expect(top().querySelector('app-mascot-says')).not.toBeNull();
 		});
 
+		it('has the mascot praise it with a phrase picked at random, on one line', () => {
+			vi.spyOn(Math, 'random').mockReturnValue(0);
+			const { element } = createPage(CREATIONS, CREATIONS[0]);
+			const bubble = element.querySelector('app-mascot-says p') as HTMLElement;
+
+			expect(bubble.textContent).toContain('¿Qué te parece? Impresionante, ¿no?');
+			expect(bubble.classList.contains('truncate')).toBe(true);
+			vi.restoreAllMocks();
+		});
+
 		it('says when its author wrote no description, and draws its LEDs when it has no video', () => {
 			const { element } = createPage(CREATIONS, CREATIONS[1]);
 			const top = element.querySelector('app-top-animation') as HTMLElement;

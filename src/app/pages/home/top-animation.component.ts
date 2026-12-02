@@ -83,7 +83,8 @@ const WAVE_STEP_MS = 90;
 							<span class="truncate"><span class="font-normal opacity-75">por</span> {{ top.author }}</span>
 						</span>
 						<p class="line-clamp-5 max-w-prose leading-relaxed whitespace-pre-line" [class.opacity-85]="!!top.description" [class.italic]="!top.description" [class.opacity-60]="!top.description">{{ top.description || 'Su autor no escribió una descripción.' }}</p>
-						<button type="button" class="pixel-frame pixel-button mt-1 inline-flex h-14 w-full cursor-pointer items-center justify-center gap-3 px-8 font-display text-[1.3rem] font-bold sm:w-auto" (click)="viewed.emit()">
+						<!-- A quiet button, see-through with a faint pixel border that lights up in the accent under the pointer, so it does not compete with the animation. -->
+						<button type="button" class="pixel-frame mt-1 inline-flex h-13 w-full cursor-pointer items-center justify-center gap-3 bg-slate-400/10 px-7 font-display text-[1.2rem] font-bold transition-colors duration-150 [--frame-color:var(--login-card-line)] [--frame-size:3px] hover:bg-slate-400/20 hover:[--frame-color:var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--login-focus) focus-visible:outline-dashed motion-reduce:transition-none sm:w-auto" (click)="viewed.emit()">
 							<svg viewBox="0 0 5 7" class="h-4 w-3" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v7H0z M1 1h1v5H1z M2 2h1v3H2z M3 3h1v1H3z" /></svg>
 							Ver animación<span class="sr-only">: {{ top.title }}</span>
 						</button>
