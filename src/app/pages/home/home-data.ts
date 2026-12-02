@@ -2,8 +2,7 @@
  * What the home page shows: the animations of the community, as small pictures of LEDs.
  *
  * Each animation has a picture of 8 × 8 LEDs, drawn here from a rule. The sections are the
- * categories of the feed: the API only has one of them (the newest animations), so the others are
- * empty until it has their endpoint. This file has no UI.
+ * categories of the feed, each one filled from its own endpoint of the API. This file has no UI.
  */
 
 /**
@@ -109,6 +108,11 @@ export type HomeSection = {
 	 * there are none.
 	 */
 	loading?: boolean;
+
+	/**
+	 * What the row says, below "there are none", when it has no animations: how they get there.
+	 */
+	emptyHint?: string;
 };
 
 /**
@@ -243,12 +247,3 @@ export const ART_NAMES: ArtName[] = [ 'heart', 'smile', 'star', 'arrow', 'ghost'
 export function artFor (id: number): ArtName {
 	return ART_NAMES[id % ART_NAMES.length];
 }
-
-/**
- * The sections of the home page that have no endpoint in the API yet, so they have no animations.
- */
-export const EMPTY_SECTIONS: HomeSection[] = [
-	{ id: 'hoy', title: 'Más gustadas hoy', animations: [] },
-	{ id: 'semana', title: 'Más gustadas esta semana', animations: [] },
-	{ id: 'siempre', title: 'Las favoritas de siempre', animations: [] },
-];

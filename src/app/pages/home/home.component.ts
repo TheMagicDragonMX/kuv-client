@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, WritableSignal, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { Observable } from 'rxjs';
 import { MascotMood } from '../../components/kuv-mascot/kuv-mascot.component';
 import { MascotSaysComponent } from '../../components/mascot-says/mascot-says.component';
 import { WipeLinkDirective } from '../../components/wipe-link.directive';
-import { FeedCreation } from '../../models';
+import { FeedCreation, FeedParams } from '../../models';
 import { AuthSession } from '../../services/auth-session.service';
 import { MenuSoundService } from '../../services/menu-sound.service';
 import { CreationsService } from '../../services/middle/creations.service';
@@ -13,13 +14,48 @@ import { PixelWipeService } from '../../services/pixel-wipe.service';
 import { SnackbarService } from '../../services/snackbar.service';
 import { Theme, ThemeService } from '../../services/theme.service';
 import { AnimationRowComponent } from './animation-row.component';
-import { CommunityAnimation, EMPTY_SECTIONS, HomeSection, artFor } from './home-data';
+import { CommunityAnimation, HomeSection, artFor } from './home-data';
 import { TopAnimationComponent } from './top-animation.component';
 
 /**
- * How many of the newest animations the home page asks for.
+ * How many animations the home page asks for in each row.
  */
-const NEW_LIMIT = 20;
+const ROW_LIMIT = 20;
+
+/**
+ * A row of the home page and where its animations come from.
+ */
+type SectionSource = {
+	/**
+	 * Identifies the row.
+	 */
+	id: string;
+
+	/**
+	 * What the row is called.
+	 */
+	title: string;
+
+	/**
+	 * What the row says when it has no animations: how they get there.
+	 */
+	emptyHint: string;
+
+	/**
+	 * Asks the API for the animations of the row.
+	 */
+	load: (feed: FeedService, params: FeedParams) => Observable<FeedCreation[]>;
+};
+
+/**
+ * The rows of the home page, in order, each with its own endpoint.
+ */
+const SECTIONS: SectionSource[] = [
+	{ id: 'nuevas', title: 'Nuevas animaciones', emptyHint: 'Cuando alguien comparta una, aparecerá aquí.', load: (feed, params) => feed.newCreations(params) },
+	{ id: 'mes', title: 'Las más gustadas del mes', emptyHint: 'Las que reciban me gusta estos días aparecerán aquí.', load: (feed, params) => feed.monthCreations(params) },
+	{ id: 'siempre', title: 'Las favoritas de siempre', emptyHint: 'Las que reciban me gusta aparecerán aquí.', load: (feed, params) => feed.allTimeCreations(params) },
+	{ id: 'siguiendo', title: 'De quienes sigues', emptyHint: 'Sigue a otras personas para ver aquí lo que crean.', load: (feed, params) => feed.followingCreations(params) },
+];
 
 /**
  * What the mascot can say about the top animation, praising it. One is picked at random each time
@@ -88,8 +124,8 @@ const MOOD_TIME = 1600;
 /**
  * The home page: the animations the community made for the cube, and the way to make one's own.
  * Below the title is the top animation, big, with the mascot over it; below that, rows to look
- * through. The first row has the newest animations, which come from the API; the other rows have
- * no endpoint yet, so they are empty. It looks like the menus of the login: the mascot greets the
+ * through: the newest animations, the most liked of the month, the most liked ever and the newest
+ * of the people the user follows, each row from its own endpoint and loading on its own. It looks like the menus of the login: the mascot greets the
  * user from its bubble and reacts to what they do, the buttons have pixel borders and every action
  * has a sound.
  */
@@ -126,17 +162,21 @@ export class HomePage {
 	protected readonly topLoading = signal(true);
 
 	/**
-	 * The newest animations, or null while they are being fetched.
+	 * The animations of each row that has them, by the ID of the row. A row that is not in it is
+	 * still being fetched.
 	 */
-	protected readonly newest = signal<CommunityAnimation[] | null>(null);
+	protected readonly rows = signal<Readonly<Record<string, CommunityAnimation[]>>>({});
 
 	/**
 	 * The rows of the page.
 	 */
-	protected readonly sections = computed<HomeSection[]>(() => [
-		{ id: 'nuevas', title: 'Nuevas animaciones', animations: this.newest() ?? [], loading: null === this.newest() },
-		...EMPTY_SECTIONS,
-	]);
+	protected readonly sections = computed<HomeSection[]>(() => SECTIONS.map((source) => ({
+		id: source.id,
+		title: source.title,
+		emptyHint: source.emptyHint,
+		animations: this.rows()[source.id] ?? [],
+		loading: !(source.id in this.rows()),
+	})));
 
 	/**
 	 * The mask of the pixels the stage thins out in at its bottom, its size and its height.
@@ -227,8 +267,14 @@ export class HomePage {
 	private calming: ReturnType<typeof setTimeout> | undefined;
 
 	/**
-	 * Asks for the top animation and the newest ones, and clears the timer of the mascot when the
-	 * page goes away.
+	 * True once the user was told that the page could not connect, so a failed row does not say it
+	 * again.
+	 */
+	private toldOffline = false;
+
+	/**
+	 * Asks for the top animation and the animations of each row, and clears the timer of the mascot
+	 * when the page goes away.
 	 */
 	constructor () {
 		inject(DestroyRef).onDestroy(() => clearTimeout(this.calming));
@@ -247,18 +293,8 @@ export class HomePage {
 			},
 		});
 
-		this.feed.newCreations({ limit: NEW_LIMIT }).subscribe({
-			next: (creations) => {
-				this.newest.set(creations.map((creation) => this.toAnimation(creation)));
-				this.noteLikes(creations);
-			},
-			error: (error: HttpErrorResponse) => {
-				this.newest.set([]);
-				this.snackbar.show(0 === error.status
-					? 'No se pudo conectar para cargar las nuevas animaciones.'
-					: 'No se pudieron cargar las nuevas animaciones.');
-			},
-		});
+		for (const source of SECTIONS)
+			this.loadRow(source);
 	}
 
 	/**
@@ -332,6 +368,30 @@ export class HomePage {
 
 		else
 			this.sound.move();
+	}
+
+	/**
+	 * Asks the API for the animations of a row. When it fails the row is left empty and the user is
+	 * told; when it fails because there is no connection, only the first row that fails tells them.
+	 */
+	private loadRow (source: SectionSource): void {
+		source.load(this.feed, { limit: ROW_LIMIT }).subscribe({
+			next: (creations) => {
+				this.rows.update((rows) => ({ ...rows, [source.id]: creations.map((creation) => this.toAnimation(creation)) }));
+				this.noteLikes(creations);
+			},
+			error: (error: HttpErrorResponse) => {
+				this.rows.update((rows) => ({ ...rows, [source.id]: [] }));
+
+				if (0 !== error.status)
+					this.snackbar.show(`No se pudo cargar «${source.title}».`);
+
+				else if (!this.toldOffline) {
+					this.toldOffline = true;
+					this.snackbar.show('No se pudo conectar para cargar las animaciones.');
+				}
+			},
+		});
 	}
 
 	/**

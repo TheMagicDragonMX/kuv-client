@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { ART_SIDE } from './home-data';
 
 /**
@@ -9,7 +9,7 @@ const LED_COUNT = ART_SIDE * ART_SIDE;
 /**
  * The card a row shows in place of its animations when it has none: the same size and look as an
  * animation card, with every LED of its picture off, and over its bottom, on a shadow, a few words
- * saying why there is nothing. While the animations are still being fetched the row shows skeleton
+ * saying why there is nothing (the row can say how the animations get there). While the animations are still being fetched the row shows skeleton
  * cards instead.
  */
 @Component({
@@ -26,12 +26,17 @@ const LED_COUNT = ART_SIDE * ART_SIDE;
 			</div>
 			<div class="absolute inset-x-0 bottom-0 flex flex-col gap-1 bg-linear-to-t from-black/90 via-black/60 to-transparent px-4 pt-12 pb-3">
 				<h3 class="text-base font-extrabold text-white">Aún no hay animaciones</h3>
-				<p class="text-sm text-slate-300">Cuando haya, aparecerán aquí.</p>
+				<p class="text-sm text-slate-300">{{ hint() ?? 'Cuando haya, aparecerán aquí.' }}</p>
 			</div>
 		</article>
 	`,
 })
 export class AnimationEmptyCardComponent {
+	/**
+	 * What the card says below "there are none", or null for the usual words.
+	 */
+	readonly hint = input<string | null>(null);
+
 	/**
 	 * One entry for each LED of the picture, to draw them with a loop.
 	 */

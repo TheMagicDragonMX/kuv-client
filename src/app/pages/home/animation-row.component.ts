@@ -144,7 +144,7 @@ const KEY_TARGETS: Record<string, KeyMove> = {
 			} @else {
 				<!-- With nothing to show, the row has one card that says so. -->
 				<div class="py-6">
-					<app-animation-empty-card />
+					<app-animation-empty-card [hint]="emptyHint()" />
 				</div>
 			}
 		</section>
@@ -170,6 +170,12 @@ export class AnimationRowComponent {
 	 * True while the animations are still being fetched, so the row shows skeleton cards.
 	 */
 	readonly loading = input(false);
+
+	/**
+	 * What the row says below "there are none" when it has no animations, or null for the usual
+	 * words.
+	 */
+	readonly emptyHint = input<string | null>(null);
 
 	/**
 	 * The ids of the animations the user liked.

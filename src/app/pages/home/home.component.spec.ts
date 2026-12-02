@@ -7,7 +7,6 @@ import { environment } from '@environment';
 import { FeedCreation } from '../../models';
 import { SnackbarService } from '../../services/snackbar.service';
 import { ThemeService } from '../../services/theme.service';
-import { EMPTY_SECTIONS } from './home-data';
 import { HomePage } from './home.component';
 
 /**
@@ -19,10 +18,15 @@ const CREATIONS: FeedCreation[] = [
 ];
 
 /**
- * Creates the page, and answers the request for the newest animations with the creations (or does
- * not answer it when none are given). The request for the top animation is answered with `top`
- * (null is the API's 204), or with nothing when the newest are answered and `top` is not given; it
- * is left pending otherwise.
+ * The endpoints of the rows of the home page, in the order of the rows.
+ */
+const ROWS = [ 'new', 'month', 'all-time', 'following' ];
+
+/**
+ * Creates the page, and answers the request for the newest animations with the creations, and
+ * those of the other rows with none (or does not answer them when no creations are given). The
+ * request for the top animation is answered with `top` (null is the API's 204), or with nothing
+ * when the rows are answered and `top` is not given; it is left pending otherwise.
  */
 function createPage (creations?: FeedCreation[], top?: FeedCreation | null) {
 	TestBed.configureTestingModule({ providers: [ provideRouter([]), provideHttpClient(), provideHttpClientTesting() ] });
@@ -31,7 +35,8 @@ function createPage (creations?: FeedCreation[], top?: FeedCreation | null) {
 	const http = TestBed.inject(HttpTestingController);
 	fixture.detectChanges();
 
-	const request = http.expectOne((candidate) => candidate.url === `${environment.apiUrl}/feed/new`);
+	const rows = ROWS.map((row) => http.expectOne((candidate) => candidate.url === `${environment.apiUrl}/feed/${row}`));
+	const request = rows[0];
 	const topRequest = http.expectOne((candidate) => candidate.url === `${environment.apiUrl}/feed/top`);
 
 	if (undefined !== top || creations) {
@@ -40,29 +45,30 @@ function createPage (creations?: FeedCreation[], top?: FeedCreation | null) {
 	}
 
 	if (creations) {
-		request.flush(creations);
+		rows.forEach((row, index) => row.flush(0 === index ? creations : []));
 		fixture.detectChanges();
 	}
 
-	return { fixture, http, request, topRequest, element: fixture.nativeElement as HTMLElement };
+	return { fixture, http, request, rows, topRequest, element: fixture.nativeElement as HTMLElement };
 }
 
 describe('HomePage', () => {
 	afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-	it('has one title, and a row for the new animations and one for each other section', () => {
+	it('has one title, and the rows of the newest, the most liked of the month, the most liked ever and those of the people followed', () => {
 		const { element } = createPage(CREATIONS);
+		const titles = [ ...element.querySelectorAll('app-animation-row h2') ].map((title) => title.textContent?.trim());
 
 		expect(element.querySelectorAll('h1')).toHaveLength(1);
-		expect(element.querySelectorAll('app-animation-row')).toHaveLength(1 + EMPTY_SECTIONS.length);
-		expect(element.querySelector('app-animation-row h2')?.textContent).toContain('Nuevas animaciones');
+		expect(titles).toEqual([ 'Nuevas animaciones', 'Las más gustadas del mes', 'Las favoritas de siempre', 'De quienes sigues' ]);
 	});
 
-	it('asks the API for the newest animations and shows them in the first row, with the other rows empty', () => {
-		const { element, request } = createPage(CREATIONS);
+	it('asks each row for its animations from its own endpoint, and says how they get there when there are none', () => {
+		const { element, rows: requests } = createPage(CREATIONS);
 		const rows = [ ...element.querySelectorAll('app-animation-row') ];
 
-		expect(request.request.params.get('limit')).toBe('20');
+		expect(requests.map((request) => request.request.params.get('limit'))).toEqual([ '20', '20', '20', '20' ]);
+		expect(rows[3].querySelector('app-animation-empty-card')?.textContent).toContain('Sigue a otras personas');
 		expect(rows[0].querySelectorAll('app-animation-card')).toHaveLength(2);
 		expect(rows[0].querySelector('app-animation-card')?.textContent).toContain('lunapixel');
 
@@ -80,29 +86,31 @@ describe('HomePage', () => {
 		expect(videos[1]).toBeNull();
 	});
 
-	it('shows skeleton cards until the animations arrive, and then that there are none if there are none', () => {
-		const { fixture, request, element } = createPage();
-		const first = (): Element => element.querySelector('app-animation-row') as Element;
+	it('shows skeleton cards in each row until its own animations arrive, and then that there are none if there are none', () => {
+		const { fixture, rows: requests, element } = createPage();
+		const rows = (): Element[] => [ ...element.querySelectorAll('app-animation-row') ];
 
-		expect(first().querySelectorAll('app-animation-skeleton-card').length).toBeGreaterThan(0);
-		expect(first().querySelector('app-animation-empty-card')).toBeNull();
+		expect(rows().every((row) => 0 < row.querySelectorAll('app-animation-skeleton-card').length)).toBe(true);
 
-		request.flush([]);
+		requests[1].flush([]);
 		fixture.detectChanges();
 
-		expect(first().querySelector('app-animation-skeleton-card')).toBeNull();
-		expect(first().querySelector('app-animation-empty-card')?.textContent).toContain('Aún no hay animaciones');
+		expect(rows()[1].querySelector('app-animation-skeleton-card')).toBeNull();
+		expect(rows()[1].querySelector('app-animation-empty-card')?.textContent).toContain('Aún no hay animaciones');
+		expect(rows()[0].querySelectorAll('app-animation-skeleton-card').length).toBeGreaterThan(0);
 	});
 
-	it('says the animations could not be loaded when the request fails', () => {
-		const { fixture, request, element } = createPage();
+	it('says which row could not be loaded when its request fails, and that there is no connection only once', () => {
+		const { fixture, rows: requests, element } = createPage();
 		const snackbar = TestBed.inject(SnackbarService);
 
-		request.flush(null, { status: 500, statusText: 'Server Error' });
+		requests[1].flush(null, { status: 500, statusText: 'Server Error' });
+		requests[2].error(new ProgressEvent('error'));
+		requests[3].error(new ProgressEvent('error'));
 		fixture.detectChanges();
 
-		expect(snackbar.messages()[0]?.text).toContain('No se pudieron cargar');
-		expect(element.querySelector('app-animation-empty-card')?.textContent).toContain('Aún no hay animaciones');
+		expect(snackbar.messages().map((message) => message.text)).toEqual([ 'No se pudo cargar «Las más gustadas del mes».', 'No se pudo conectar para cargar las animaciones.' ]);
+		expect(element.querySelectorAll('app-animation-row')[1].querySelector('app-animation-empty-card')?.textContent).toContain('Aún no hay animaciones');
 		snackbar.clear();
 	});
 
