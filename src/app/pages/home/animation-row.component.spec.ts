@@ -315,7 +315,7 @@ describe('AnimationRowComponent', () => {
 			document.body.appendChild(element);
 			(document.activeElement as HTMLElement | null)?.blur();
 
-			element.querySelector('app-animation-card')?.dispatchEvent(new PointerEvent('pointerenter'));
+			element.querySelector('app-animation-card [data-cube-zone]')?.dispatchEvent(new PointerEvent('pointerenter'));
 
 			expect(press(document.body, 'ArrowDown').defaultPrevented).toBe(false);
 			expect(press(document.body, 'ArrowUp').defaultPrevented).toBe(false);
@@ -328,7 +328,7 @@ describe('AnimationRowComponent', () => {
 			const cards = [ ...element.querySelectorAll<HTMLElement>('app-animation-card') ];
 			(document.activeElement as HTMLElement | null)?.blur();
 
-			cards[1].dispatchEvent(new PointerEvent('pointerenter'));
+			cards[1].querySelector('[data-cube-zone]')?.dispatchEvent(new PointerEvent('pointerenter'));
 			fixture.detectChanges();
 			expect(cards[1].getAttribute('data-open')).toBe('pointer');
 
@@ -348,7 +348,7 @@ describe('AnimationRowComponent', () => {
 			const cards = [ ...element.querySelectorAll<HTMLElement>('app-animation-card') ];
 			(document.activeElement as HTMLElement | null)?.blur();
 
-			cards[0].dispatchEvent(new PointerEvent('pointerenter'));
+			cards[0].querySelector('[data-cube-zone]')?.dispatchEvent(new PointerEvent('pointerenter'));
 			press(document.body, 'ArrowRight');
 			press(document.activeElement as HTMLElement, 'ArrowRight');
 			fixture.detectChanges();
@@ -359,7 +359,7 @@ describe('AnimationRowComponent', () => {
 			fixture.detectChanges();
 			expect(cards[2].getAttribute('data-open')).toBe('keyboard');
 
-			cards[1].dispatchEvent(new PointerEvent('pointerenter'));
+			cards[1].querySelector('[data-cube-zone]')?.dispatchEvent(new PointerEvent('pointerenter'));
 			fixture.detectChanges();
 			expect(cards.map((card) => card.getAttribute('data-open'))).toEqual([ null, 'pointer', null ]);
 			element.remove();
@@ -373,7 +373,7 @@ describe('AnimationRowComponent', () => {
 			const cards = [ ...element.querySelectorAll<HTMLElement>('app-animation-card') ];
 			(document.activeElement as HTMLElement | null)?.blur();
 
-			cards[0].dispatchEvent(new PointerEvent('pointerenter'));
+			cards[0].querySelector('[data-cube-zone]')?.dispatchEvent(new PointerEvent('pointerenter'));
 			expect(press(document.body, 'End').defaultPrevented).toBe(false);
 
 			field.focus();

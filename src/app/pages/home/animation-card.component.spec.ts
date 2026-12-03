@@ -29,6 +29,25 @@ describe('AnimationCardComponent', () => {
 		expect(element.querySelector('button')?.textContent).toContain('1.2k');
 	});
 
+	it('likes the animation from the like button under the cube, without opening the card or the animation', () => {
+		const { fixture, element } = createCard();
+		const like = element.querySelector('article button[aria-pressed]') as HTMLButtonElement;
+		let toggled = 0;
+		let viewed = 0;
+		fixture.componentInstance.toggled.subscribe(() => toggled++);
+		fixture.componentInstance.viewed.subscribe(() => viewed++);
+
+		const press = new PointerEvent('pointerdown', { cancelable: true });
+		like.dispatchEvent(press);
+		like.click();
+		fixture.detectChanges();
+
+		expect(press.defaultPrevented).toBe(true);
+		expect(toggled).toBe(1);
+		expect(viewed).toBe(0);
+		expect(element.hasAttribute('data-open')).toBe(false);
+	});
+
 	it('draws the 64 LEDs of the picture and hides them from screen readers', () => {
 		const { element } = createCard();
 		const picture = element.querySelector('[aria-hidden="true"]') as HTMLElement;
@@ -308,7 +327,7 @@ describe('AnimationCardComponent', () => {
 			expect(video.loop).toBe(true);
 			expect(buttonOf(element, 'Visualizar').querySelectorAll('.rounded-full')).toHaveLength(0);
 
-			element.dispatchEvent(new PointerEvent('pointerenter'));
+			element.querySelector('[data-cube-zone]')?.dispatchEvent(new PointerEvent('pointerenter'));
 			await fixture.whenStable();
 			expect(video.getAttribute('src')).toBe('corazon.webm');
 			expect([ ...playing ]).toEqual([ video ]);
@@ -323,7 +342,7 @@ describe('AnimationCardComponent', () => {
 			Object.defineProperty(video, 'readyState', { get: () => 1 });
 
 			preview.currentTime = 2;
-			element.dispatchEvent(new PointerEvent('pointerenter'));
+			element.querySelector('[data-cube-zone]')?.dispatchEvent(new PointerEvent('pointerenter'));
 			await fixture.whenStable();
 			expect(video.currentTime).toBe(2);
 
@@ -448,7 +467,7 @@ describe('AnimationCardComponent', () => {
 
 			expect(element.hasAttribute('data-open')).toBe(false);
 
-			element.dispatchEvent(new PointerEvent('pointerenter'));
+			element.querySelector('[data-cube-zone]')?.dispatchEvent(new PointerEvent('pointerenter'));
 			fixture.detectChanges();
 			expect(element.getAttribute('data-open')).toBe('pointer');
 
@@ -461,6 +480,27 @@ describe('AnimationCardComponent', () => {
 			expect(element.getAttribute('data-open')).toBe('keyboard');
 		});
 
+		it('opens only from the cube: not from the text, and closing when the pointer goes on to the text before it shows', () => {
+			const { fixture, element } = createCard();
+			const cube = element.querySelector('[data-cube-zone]') as HTMLElement;
+			const text = element.querySelector('h3') as HTMLElement;
+
+			text.dispatchEvent(new PointerEvent('pointerenter'));
+			element.dispatchEvent(new PointerEvent('pointerenter'));
+			fixture.detectChanges();
+			expect(element.hasAttribute('data-open')).toBe(false);
+
+			cube.dispatchEvent(new PointerEvent('pointerenter'));
+			cube.dispatchEvent(new PointerEvent('pointerleave', { relatedTarget: text }));
+			fixture.detectChanges();
+			expect(element.hasAttribute('data-open')).toBe(false);
+
+			cube.dispatchEvent(new PointerEvent('pointerenter'));
+			cube.dispatchEvent(new PointerEvent('pointerleave', { relatedTarget: panelOf(element) }));
+			fixture.detectChanges();
+			expect(element.getAttribute('data-open')).toBe('pointer');
+		});
+
 		it('is the only open card of the page: opening one closes the one that was open, and says so', () => {
 			const first = createCard();
 			const second = createCard();
@@ -469,7 +509,7 @@ describe('AnimationCardComponent', () => {
 			first.fixture.componentInstance.opened.subscribe(() => opened++);
 			first.fixture.componentInstance.closed.subscribe(() => closed++);
 
-			first.element.dispatchEvent(new PointerEvent('pointerenter'));
+			first.element.querySelector('[data-cube-zone]')?.dispatchEvent(new PointerEvent('pointerenter'));
 			first.fixture.detectChanges();
 			expect(opened).toBe(1);
 
@@ -491,7 +531,7 @@ describe('AnimationCardComponent', () => {
 			cover.focus();
 			expect(document.activeElement).toBe(cover);
 
-			second.element.dispatchEvent(new PointerEvent('pointerenter'));
+			second.element.querySelector('[data-cube-zone]')?.dispatchEvent(new PointerEvent('pointerenter'));
 
 			expect(document.activeElement).not.toBe(cover);
 			first.element.remove();
@@ -507,13 +547,13 @@ describe('AnimationCardComponent', () => {
 			list.getBoundingClientRect = () => ({ left: 0, right: 1000 }) as DOMRect;
 
 			element.getBoundingClientRect = () => ({ left: 100, right: 308 }) as DOMRect;
-			element.dispatchEvent(new PointerEvent('pointerenter'));
+			element.querySelector('[data-cube-zone]')?.dispatchEvent(new PointerEvent('pointerenter'));
 			fixture.detectChanges();
 			expect(panelOf(element).classList.contains('left-0')).toBe(true);
 
 			element.dispatchEvent(new PointerEvent('pointerleave'));
 			element.getBoundingClientRect = () => ({ left: 700, right: 908 }) as DOMRect;
-			element.dispatchEvent(new PointerEvent('pointerenter'));
+			element.querySelector('[data-cube-zone]')?.dispatchEvent(new PointerEvent('pointerenter'));
 			fixture.detectChanges();
 			expect(panelOf(element).classList.contains('right-0')).toBe(true);
 

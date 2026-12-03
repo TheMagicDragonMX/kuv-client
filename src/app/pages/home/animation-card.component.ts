@@ -75,8 +75,9 @@ export const ARROW_ROOM = 48;
  * and the picture of the author are decoration; the card is described by its text. Pressing the
  * card anywhere but on its like button opens the animation.
  *
- * With the pointer over it for a moment, it expands into a wider rectangle over the cards next to
- * it, as tall as the card. Its background then turns, little by little, into the animation playing:
+ * With the pointer over its cube for a moment (not over the text below it), it expands into a wider
+ * rectangle over the cards next to it, as tall as the card. Its background then turns, little by
+ * little, into the animation playing:
  * its video, or (for the animations that have none yet) its LEDs, large, with a wave of light
  * running over them. Over it a black gradient on the left keeps the name, the author, the day it
  * was shared and its category easy to read, and the buttons (like, save, favorite) sit in the
@@ -99,7 +100,6 @@ export const ARROW_ROOM = 48;
 	host: {
 		class: 'group/card relative block',
 		'[attr.data-open]': 'openedBy()',
-		'(pointerenter)': 'pointerEntered()',
 		'(pointerleave)': 'pointerLeft()',
 		'(focusin)': "open('keyboard')",
 		'(focusout)': 'leave($event)',
@@ -107,13 +107,13 @@ export const ARROW_ROOM = 48;
 	template: `
 		<!-- No frame and no background of its own: the cube floats on the page (its shadow and the glow of its LEDs are in the video), and the name, the author and the likes below it. The glow that follows the mouse stays off it, since it would show through the blended video. -->
 		<article class="relative flex flex-col gap-2" data-no-glow>
-			<!-- The picture, square. It lifts a little under the pointer, before the expanded card shows. -->
+			<!-- The picture, square. It lifts a little while the pointer is over the cube, before the expanded card shows. -->
 			<div class="relative aspect-square w-full" aria-hidden="true">
 				@if (previewSource(); as source) {
 					<!-- The animation itself, playing in a loop while the card is on screen. It only starts loading the first time the card is seen, and stops while the expanded card covers it. If it cannot be loaded, the card shows the drawing instead. It is blended into the page, so the background it was recorded over goes away and only the cube shows: the lighter of the two in the dark theme, the darker in the light one. The lift is on the video itself, since a lift on what holds it would cut it off from the page it blends into. -->
-					<video #preview [appPlayWhenVisible]="source" [active]="!isOpen()" class="relative block size-full object-cover mix-blend-lighten transition-transform duration-150 ease-[steps(2)] motion-reduce:transition-none group-hover/card:-translate-y-1 [.light_&]:mix-blend-darken" loop muted playsinline (loadeddata)="videoReady.set(true)" (error)="videoFailed.set(true)"></video>
+					<video #preview [appPlayWhenVisible]="source" [active]="!isOpen()" class="relative block size-full object-cover mix-blend-lighten transition-transform duration-150 ease-[steps(2)] motion-reduce:transition-none group-has-[[data-cube-zone]:hover]/card:-translate-y-1 [.light_&]:mix-blend-darken" loop muted playsinline (loadeddata)="videoReady.set(true)" (error)="videoFailed.set(true)"></video>
 				} @else {
-					<div class="relative grid size-full grid-cols-8 content-center gap-1.25 p-4 transition-transform duration-150 ease-[steps(2)] motion-reduce:transition-none group-hover/card:-translate-y-1">
+					<div class="relative grid size-full grid-cols-8 content-center gap-1.25 p-4 transition-transform duration-150 ease-[steps(2)] motion-reduce:transition-none group-has-[[data-cube-zone]:hover]/card:-translate-y-1">
 						@for (dot of dots(); track $index) {
 							<div class="aspect-square rounded-full" [class]="classOf(dot)"></div>
 						}
@@ -129,22 +129,23 @@ export const ARROW_ROOM = 48;
 				}
 			</div>
 
-			<!-- The name, the author and the likes, on the page under the picture, in the colors of the page's text. -->
-			<div class="flex flex-col gap-1 px-1">
+			<!-- The name, the author and the likes, under the picture in a rounded box of their own (only a faint border of the page's text color, so it suits both themes), in the colors of the page's text. Only the text is boxed: the cube still floats on the page. -->
+			<div class="flex flex-col gap-1 rounded-xl border border-slate-400/20 px-3 py-2.5">
 				<h3 class="truncate text-base font-extrabold text-slate-100" [title]="animation().title">{{ animation().title }}</h3>
 				<div class="flex items-center justify-between gap-2 text-sm text-slate-400">
 					<span class="flex min-w-0 items-center gap-1.5">
 						<app-avatar class="size-5 text-[0.7rem]" [name]="animation().author" [photo]="animation().authorPhoto ?? null" />
 						<span class="truncate">{{ animation().author }}</span>
 					</span>
-					<!-- Above the button that covers the card, so it can be pressed. Out of the Tab order: the keyboard reaches the like button of the expanded card, which covers this one once the card has the focus. Red when liked: pink in the dark theme, a deeper red in the light one so it reads on the light page. -->
+					<!-- Above the button that covers the card, so it can be pressed. Out of the Tab order: the keyboard reaches the like button of the expanded card, which covers this one once the card has the focus. Pressing it does not focus it either: any focus inside the card opens the expanded card at once, which would cover the button before the click ended and open the animation instead of liking it. Short, so it does not stretch the box of the text. Red when liked: pink in the dark theme, a deeper red in the light one so it reads on the light page. -->
 					<button
 						type="button"
 						tabindex="-1"
-						class="relative z-10 -my-2 -mr-2 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 px-3 font-bold transition duration-150 hover:bg-slate-500/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--login-focus) focus-visible:outline-dashed"
+						class="relative z-10 -my-1 -mr-2 inline-flex min-h-8 min-w-11 cursor-pointer items-center justify-center gap-1.5 px-3 font-bold transition duration-150 hover:bg-slate-500/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--login-focus) focus-visible:outline-dashed"
 						[class]="liked() ? 'text-like [.light_&]:text-[#d61f45]' : 'text-slate-400'"
 						[attr.aria-pressed]="liked()"
 						[attr.aria-label]="'Me gusta: ' + animation().title"
+						(pointerdown)="$event.preventDefault()"
 						(click)="toggled.emit()"
 					>
 						<ng-container *ngTemplateOutlet="likeContent" />
@@ -161,10 +162,21 @@ export const ARROW_ROOM = 48;
 				[attr.aria-label]="'Visualizar: ' + animation().title"
 				(click)="viewed.emit()"
 			></button>
+
+			<!-- Over the cube only (the square of the picture, not the text below it): the pointer coming onto it opens the card, and pressing it opens the animation, like the button under it. It is only for the pointer: the keyboard and screen readers use the button. -->
+			<div
+				data-cube-zone
+				class="absolute inset-x-0 top-0 aspect-square cursor-pointer"
+				aria-hidden="true"
+				(pointerenter)="pointerEntered()"
+				(pointerleave)="cubeLeft($event)"
+				(click)="viewed.emit()"
+			></div>
 		</article>
 
 		<!-- The expanded card. It is hidden until the card opens (data-open on the card: after a moment under the pointer, at once with the keyboard), and grows from the width of the card, as tall as it. Behind the video it is the color the video of the theme was recorded over, like the card. -->
 		<div
+			#panel
 			class="pixel-frame invisible absolute top-0 z-20 h-full w-full overflow-hidden bg-(--stage) opacity-0 [--frame-color:var(--accent)] [--frame-extra:0_12px_24px_-6px_var(--login-drop)] [--frame-size:3px] transition-[width,opacity,visibility,translate] duration-200 ease-out motion-reduce:transition-none group-data-open/card:visible group-data-open/card:w-[34rem] group-data-open/card:-translate-y-1 group-data-open/card:opacity-100 group-data-[open=pointer]/card:delay-300"
 			[class]="toLeft() ? 'right-0' : 'left-0'"
 			role="group"
@@ -421,6 +433,11 @@ export class AnimationCardComponent {
 	private readonly main = viewChild.required<ElementRef<HTMLButtonElement>>('main');
 
 	/**
+	 * The expanded card, to tell whether the pointer went into it.
+	 */
+	private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
+
+	/**
 	 * The element of the card, to measure where it is.
 	 */
 	private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -486,7 +503,7 @@ export class AnimationCardComponent {
 	}
 
 	/**
-	 * The pointer came onto the card: it opens, and takes over from the keyboard, so a card that has
+	 * The pointer came onto the cube of the card: it opens, and takes over from the keyboard, so a card that has
 	 * the focus somewhere else lets go of it (and closes). From here the arrow keys move from this
 	 * card.
 	 */
@@ -497,6 +514,17 @@ export class AnimationCardComponent {
 			focused.blur();
 
 		this.open('pointer');
+	}
+
+	/**
+	 * The pointer left the cube: the card closes when the pointer went to the text below it before
+	 * the expanded card showed, since only the cube opens it. When the expanded card shows, it
+	 * covers the cube and the pointer goes into it; then the card stays open until the pointer
+	 * leaves it.
+	 */
+	protected cubeLeft (event: PointerEvent): void {
+		if (!this.panel().nativeElement.contains(event.relatedTarget as Node | null))
+			this.pointerLeft();
 	}
 
 	/**
