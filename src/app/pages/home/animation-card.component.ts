@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { AvatarComponent } from '../../components/avatar/avatar.component';
+import { PixelBurstComponent } from '../../components/pixel-burst/pixel-burst.component';
 import { PixelLoaderComponent } from '../../components/pixel-loader/pixel-loader.component';
 import { PIXEL_ICONS } from '../../components/pixel-icon/pixel-icons';
 import { PlayWhenVisibleDirective, videoKey } from '../../components/play-when-visible.directive';
@@ -96,7 +97,7 @@ export const ARROW_ROOM = 48;
 	selector: 'app-animation-card',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [ NgTemplateOutlet, AvatarComponent, PixelLoaderComponent, PlayWhenVisibleDirective ],
+	imports: [ NgTemplateOutlet, AvatarComponent, PixelBurstComponent, PixelLoaderComponent, PlayWhenVisibleDirective ],
 	host: {
 		class: 'group/card relative block',
 		'[attr.data-open]': 'openedBy()',
@@ -141,12 +142,14 @@ export const ARROW_ROOM = 48;
 					<button
 						type="button"
 						tabindex="-1"
-						class="relative z-10 -my-1 -mr-2 inline-flex min-h-8 min-w-11 cursor-pointer items-center justify-center gap-1.5 px-3 font-bold transition duration-150 hover:bg-slate-500/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--login-focus) focus-visible:outline-dashed"
+						class="relative z-10 -my-1 -mr-2 inline-flex motion-reduce:animate-none min-h-8 min-w-11 cursor-pointer items-center justify-center gap-1.5 px-3 font-bold transition duration-150 hover:bg-slate-500/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--login-focus) focus-visible:outline-dashed"
 						[class]="liked() ? 'text-like [.light_&]:text-[#d61f45]' : 'text-slate-400'"
 						[attr.aria-pressed]="liked()"
+						[class.animate-like-bounce-a]="1 === presses() % 2"
+						[class.animate-like-bounce-b]="0 < presses() && 0 === presses() % 2"
 						[attr.aria-label]="'Me gusta: ' + animation().title"
 						(pointerdown)="$event.preventDefault()"
-						(click)="toggled.emit()"
+						(click)="like()"
 					>
 						<ng-container *ngTemplateOutlet="likeContent" />
 					</button>
@@ -233,14 +236,20 @@ export const ARROW_ROOM = 48;
 				<button
 					type="button"
 					[attr.tabindex]="current() ? 0 : -1"
-					class="inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 pixel-frame px-3 text-sm font-bold transition duration-150 ease-[steps(2)] hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white focus-visible:outline-dashed motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+					class="inline-flex h-11 min-w-11 cursor-pointer motion-reduce:animate-none items-center justify-center gap-1.5 pixel-frame px-3 text-sm font-bold transition duration-150 ease-[steps(2)] hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white focus-visible:outline-dashed motion-reduce:transition-none motion-reduce:hover:translate-y-0"
 					[class]="liked() ? 'bg-led-pink/25 text-led-pink [--frame-color:color-mix(in_srgb,var(--color-led-pink)_60%,transparent)]' : actionOff"
 					[attr.aria-pressed]="liked()"
+					[class.animate-like-bounce-a]="1 === presses() % 2"
+					[class.animate-like-bounce-b]="0 < presses() && 0 === presses() % 2"
 					[attr.aria-label]="'Me gusta: ' + animation().title"
 					[title]="liked() ? 'Te gusta' : 'Me gusta'"
-					(click)="toggled.emit()"
+					(click)="like()"
 				>
-					<svg viewBox="0 0 7 6" class="h-[18px] w-[21px]" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="heart" /></svg>
+					<!-- The heart, with the pixels that burst out from behind it when the user likes the animation. -->
+					<span class="relative isolate inline-grid">
+						<svg viewBox="0 0 7 6" class="h-[18px] w-[21px]" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="heart" /></svg>
+						<app-pixel-burst [play]="bursts()" />
+					</span>
 					{{ likes() }}
 				</button>
 				<button
@@ -271,9 +280,13 @@ export const ARROW_ROOM = 48;
 		</div>
 
 		<ng-template #likeContent>
-			<svg viewBox="0 0 7 6" class="h-[12px] w-[14px]" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
-				<path [attr.d]="heart" />
-			</svg>
+			<!-- The heart, with the pixels that burst out from behind it when the user likes the animation. -->
+			<span class="relative isolate inline-grid">
+				<svg viewBox="0 0 7 6" class="h-[12px] w-[14px]" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true">
+					<path [attr.d]="heart" />
+				</svg>
+				<app-pixel-burst [play]="bursts()" />
+			</span>
 			{{ likes() }}
 		</ng-template>
 	`,
@@ -413,6 +426,18 @@ export class AnimationCardComponent {
 	protected readonly dots = computed(() => artOf(this.animation().art));
 
 	/**
+	 * How many times the user liked the animation on this card, for the burst of pixels behind the
+	 * hearts: each like plays it.
+	 */
+	protected readonly bursts = signal(0);
+
+	/**
+	 * How many times a like button of this card was pressed, liking or not: each press bounces the
+	 * buttons, switching between the two copies of the bounce so it plays again.
+	 */
+	protected readonly presses = signal(0);
+
+	/**
 	 * The likes as written on the card, counting the user's own.
 	 */
 	protected readonly likes = computed(() => formatLikes(this.animation().likes + (this.liked() ? 1 : 0)));
@@ -500,6 +525,19 @@ export class AnimationCardComponent {
 	 */
 	focus (): void {
 		this.main().nativeElement.focus({ preventScroll: true });
+	}
+
+	/**
+	 * The user pressed a like button: likes the animation, or takes the like back. Either way the
+	 * buttons bounce; liking it also bursts pixels out from behind the hearts.
+	 */
+	protected like (): void {
+		if (!this.liked())
+			this.bursts.update((count) => count + 1);
+
+		this.presses.update((count) => count + 1);
+
+		this.toggled.emit();
 	}
 
 	/**

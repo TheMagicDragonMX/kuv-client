@@ -81,6 +81,75 @@
 	}
 }
 
+/* The burst of pixels of a like: each pixel flies from the middle to its place (`--burst-x`,
+   `--burst-y`, set on it), in jumps like a sprite, shrinking and fading on the way, and stays gone.
+   `--burst-opacity` (also set on it) is how strong it starts, so some pixels are fainter. */
+@theme {
+	--animate-pixel-burst: pixel-burst 0.6s steps(8) both;
+
+	@keyframes pixel-burst {
+		from {
+			translate: 0 0;
+			scale: 1;
+			opacity: var(--burst-opacity, 1);
+		}
+
+		60% {
+			opacity: var(--burst-opacity, 1);
+		}
+
+		to {
+			translate: var(--burst-x) var(--burst-y);
+			scale: 0.4;
+			opacity: 0;
+		}
+	}
+}
+
+/* A like button bounces when it is pressed: it grows, squashes a little below its size and settles.
+   There are two identical copies, so a button switching from one to the other on each press plays
+   it again from the start: putting the same animation back would not replay it. */
+@theme {
+	--animate-like-bounce-a: like-bounce-a 0.45s ease-out both;
+	--animate-like-bounce-b: like-bounce-b 0.45s ease-out both;
+
+	@keyframes like-bounce-a {
+		0%, 100% {
+			scale: 1;
+		}
+
+		30% {
+			scale: 1.25;
+		}
+
+		55% {
+			scale: 0.9;
+		}
+
+		75% {
+			scale: 1.06;
+		}
+	}
+
+	@keyframes like-bounce-b {
+		0%, 100% {
+			scale: 1;
+		}
+
+		30% {
+			scale: 1.25;
+		}
+
+		55% {
+			scale: 0.9;
+		}
+
+		75% {
+			scale: 1.06;
+		}
+	}
+}
+
 /* A message of the snackbar slides in from the corner in four jumps, like a sprite, not smoothly. */
 @theme {
 	--animate-snack-in: snack-in 0.3s steps(4) both;

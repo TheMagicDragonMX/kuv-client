@@ -48,6 +48,43 @@ describe('AnimationCardComponent', () => {
 		expect(element.hasAttribute('data-open')).toBe(false);
 	});
 
+	it('bursts pixels out from behind the heart when the user likes the animation, not when they take the like back', () => {
+		const { fixture, element } = createCard();
+		const like = element.querySelector('article button[aria-pressed]') as HTMLButtonElement;
+		const pixels = (): number => like.querySelectorAll('app-pixel-burst span').length;
+
+		expect(pixels()).toBe(0);
+
+		like.click();
+		fixture.detectChanges();
+		expect(pixels()).toBe(10);
+
+		fixture.componentRef.setInput('liked', true);
+		fixture.detectChanges();
+		const burst = like.querySelector('app-pixel-burst span');
+
+		like.click();
+		fixture.detectChanges();
+		expect(like.querySelector('app-pixel-burst span')).toBe(burst);
+	});
+
+	it('bounces the like button each time it is pressed, liking or taking the like back', () => {
+		const { fixture, element } = createCard();
+		const like = element.querySelector('article button[aria-pressed]') as HTMLButtonElement;
+		const bounce = (): string[] => [ ...like.classList ].filter((name) => name.startsWith('animate-like-bounce'));
+
+		expect(bounce()).toEqual([]);
+
+		like.click();
+		fixture.detectChanges();
+		expect(bounce()).toEqual([ 'animate-like-bounce-a' ]);
+
+		fixture.componentRef.setInput('liked', true);
+		like.click();
+		fixture.detectChanges();
+		expect(bounce()).toEqual([ 'animate-like-bounce-b' ]);
+	});
+
 	it('draws the 64 LEDs of the picture and hides them from screen readers', () => {
 		const { element } = createCard();
 		const picture = element.querySelector('[aria-hidden="true"]') as HTMLElement;

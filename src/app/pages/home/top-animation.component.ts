@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { AvatarComponent } from '../../components/avatar/avatar.component';
+import { PixelBurstComponent } from '../../components/pixel-burst/pixel-burst.component';
 import { PixelLoaderComponent } from '../../components/pixel-loader/pixel-loader.component';
 import { PlayWhenVisibleDirective, videoKey } from '../../components/play-when-visible.directive';
 import { HEART, LED_CLASS, LED_OFF } from './animation-card.component';
@@ -28,7 +29,7 @@ const WAVE_STEP_MS = 90;
 	selector: 'app-top-animation',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [ AvatarComponent, PixelLoaderComponent, PlayWhenVisibleDirective ],
+	imports: [ AvatarComponent, PixelBurstComponent, PixelLoaderComponent, PlayWhenVisibleDirective ],
 	host: { class: 'block' },
 	template: `
 		<section class="grid items-center gap-6 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] md:gap-10 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]" aria-labelledby="top-animation-title" [attr.aria-busy]="loading()">
@@ -95,13 +96,19 @@ const WAVE_STEP_MS = 90;
 							</button>
 							<button
 								type="button"
-								class="pixel-frame pixel-quiet inline-flex h-9 min-w-9 items-center justify-center gap-1.5 px-2.5 font-display text-base font-bold [--quiet-tint:var(--like)]"
+								class="pixel-frame pixel-quiet inline-flex h-9 min-w-9 motion-reduce:animate-none items-center justify-center gap-1.5 px-2.5 font-display text-base font-bold [--quiet-tint:var(--like)]"
 								[attr.aria-pressed]="liked()"
+								[class.animate-like-bounce-a]="1 === presses() % 2"
+								[class.animate-like-bounce-b]="0 < presses() && 0 === presses() % 2"
 								[attr.aria-label]="'Me gusta: ' + top.title + ', ' + likes()"
 								[title]="liked() ? 'Te gusta' : 'Me gusta'"
-								(click)="toggled.emit()"
+								(click)="like()"
 							>
-								<svg viewBox="0 0 7 6" class="h-3.5 w-4" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="heart" /></svg>
+								<!-- The heart, with the pixels that burst out from behind it when the user likes the animation. -->
+								<span class="relative isolate inline-grid">
+									<svg viewBox="0 0 7 6" class="h-3.5 w-4" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path [attr.d]="heart" /></svg>
+									<app-pixel-burst [play]="bursts()" />
+								</span>
 								{{ likes() }}
 							</button>
 						</div>
@@ -141,6 +148,18 @@ export class TopAnimationComponent {
 	 * The heart of the like button, drawn in pixels.
 	 */
 	protected readonly heart = HEART;
+
+	/**
+	 * How many times the user liked the top animation here, for the burst of pixels behind the
+	 * heart: each like plays it.
+	 */
+	protected readonly bursts = signal(0);
+
+	/**
+	 * How many times the like button was pressed, liking or not: each press bounces it, switching
+	 * between the two copies of the bounce so it plays again.
+	 */
+	protected readonly presses = signal(0);
 
 	/**
 	 * The likes as written on the button, counting the user's own.
@@ -186,6 +205,19 @@ export class TopAnimationComponent {
 
 		return top ? artOf(top.art) : [];
 	});
+
+	/**
+	 * The user pressed the like button: likes the animation, or takes the like back. Either way the
+	 * button bounces; liking it also bursts pixels out from behind the heart.
+	 */
+	protected like (): void {
+		if (!this.liked())
+			this.bursts.update((count) => count + 1);
+
+		this.presses.update((count) => count + 1);
+
+		this.toggled.emit();
+	}
 
 	/**
 	 * The classes of an LED of the drawing: its color and glow, or off.
