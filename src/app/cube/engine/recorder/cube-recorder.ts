@@ -55,7 +55,8 @@ export type RecordCubeOptions = {
 	bitrate?: number;
 
 	/**
-	 * Number of full 360-degree rotations during the duration (default: 1).
+	 * How many turns of the camera around the cube during the duration, whole or not (default: 1).
+	 * Only whole turns end where they began, so the video loops seamlessly.
 	 */
 	rotations?: number;
 
@@ -96,7 +97,10 @@ export type PreviewVideos = Record<PreviewTheme, RecordResult>;
 
 /**
  * How the preview video of a creation is recorded, wherever it is made (the editor, the profile):
- * 15 seconds at 30 frames per second, one turn of the camera around the cube. 30 frames are
+ * 10 seconds at 30 frames per second, with the camera going three quarters of the way around the
+ * cube. 10 seconds, not 15, record a third faster and weigh a third less. A whole turn in 10
+ * seconds looked too fast, so the camera turns less; it still passes every side, but the video no
+ * longer loops seamlessly: the camera jumps back to where it started. 30 frames are
  * enough: the LEDs change at most 30 times a second (the tick rate of the engine), and the camera
  * turns so slowly that the edges of the cube move about 2 pixels from one frame to the next. At
  * 60, every state of the LEDs was in two frames, and a video cost about 40% more to play and
@@ -106,12 +110,12 @@ export type PreviewVideos = Record<PreviewTheme, RecordResult>;
  * made saving (the upload) and playing them slower, for little that could be seen.
  */
 export const PREVIEW_VIDEO_OPTIONS = {
-	durationSeconds: 15,
+	durationSeconds: 10,
 	fps: 30,
 	width: 400,
 	height: 400,
 	bitrate: 1_000_000,
-	rotations: 1,
+	rotations: 0.75,
 } satisfies RecordCubeOptions;
 
 /**
@@ -364,17 +368,8 @@ type Take = {
 	glow: GlowLook;
 
 	/**
-	 * The canvas the frames are drawn on.
-	 */
-	canvas: HTMLCanvasElement;
-
-	/**
-	 * Draws the scene on the canvas.
-	 */
-	renderer: THREE.WebGLRenderer;
-
-	/**
-	 * Encodes what the canvas shows as the next frame of the video.
+	 * Encodes what the shared canvas shows, when it is given a frame, as the next frame of this
+	 * video. It copies the canvas at once, so the canvas can then be drawn for the next video.
 	 */
 	source: CanvasSource;
 
@@ -385,10 +380,19 @@ type Take = {
 };
 
 /**
- * Runs a program once and records it into one video per background. Every frame is drawn on the
- * canvas of each video, so they all show the same moment; only the color behind the cube (and the
- * fog, which fades into it, and the shadow and the glow under the cube, made for it) changes. The videos come back in the
- * order of the backgrounds.
+ * How many frames are recorded between two pauses that let the page handle what it has pending.
+ * Pausing after every frame cost time for nothing: three frames take a few tens of milliseconds, so
+ * the page still answers at once.
+ */
+const FRAMES_PER_YIELD = 3;
+
+/**
+ * Runs a program once and records it into one video per background. Every frame is drawn once per
+ * video, so they all show the same moment; only the color behind the cube (and the fog, which
+ * fades into it, and the shadow and the glow under the cube, made for it) changes. All of them are
+ * drawn by one renderer on one canvas, so the LEDs go to the graphics card once per frame, not once
+ * per video, and each encoder copies the canvas as soon as its video is drawn. The videos come back
+ * in the order of the backgrounds.
  */
 async function recordOverBackgrounds (
 	program: Program,
@@ -417,18 +421,17 @@ async function recordOverBackgrounds (
 	if (!codec)
 		throw new Error('This browser cannot encode any of the video codecs (VP9, VP8, H.264).');
 
+	const canvas = document.createElement('canvas');
+	canvas.width = width;
+	canvas.height = height;
+	canvas.style.width = '100%';
+	canvas.style.height = '100%';
+	canvas.style.objectFit = 'contain';
+
+	const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+	renderer.setSize(width, height, false);
+
 	const takes: Take[] = backgrounds.map((background) => {
-		const canvas = document.createElement('canvas');
-		canvas.width = width;
-		canvas.height = height;
-		canvas.style.width = '100%';
-		canvas.style.height = '100%';
-		canvas.style.objectFit = 'contain';
-
-		const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
-		renderer.setSize(width, height, false);
-		renderer.setClearColor(background, 1);
-
 		const output = new Output({
 			format: 'avc' === codec ? new Mp4OutputFormat({ fastStart: 'in-memory' }) : new WebMOutputFormat(),
 			target: new BufferTarget(),
@@ -437,11 +440,17 @@ async function recordOverBackgrounds (
 
 		output.addVideoTrack(source, { frameRate: fps });
 
-		return { background, shadow: shadowFor(background), glow: glowFor(background), canvas, renderer, source, output };
+		return { background, shadow: shadowFor(background), glow: glowFor(background), source, output };
 	});
 
+	/**
+	 * The videos are drawn in reverse order, so the canvas is left with the first one (the one the
+	 * preview host shows) whenever the page paints.
+	 */
+	const drawOrder = [ ...takes ].reverse();
+
 	if (options.previewHost)
-		options.previewHost.replaceChildren(takes[0].canvas);
+		options.previewHost.replaceChildren(canvas);
 
 	const engine = new CubeEngine();
 	engine.load(program);
@@ -482,17 +491,21 @@ async function recordOverBackgrounds (
 			model.hideFacesAway(camera);
 			stage.turnGlow(theta);
 
-			for (const take of takes) {
+			const added = drawOrder.map((take) => {
+				renderer.setClearColor(take.background, 1);
 				stage.setFogColor(take.background);
 				stage.showShadow(take.shadow.color, take.shadow.opacity);
 				stage.showGlow(glow.color, take.glow.opacity * glow.strength, take.glow.added);
-				take.renderer.render(stage.scene, camera);
+				renderer.render(stage.scene, camera);
 
-				/**
-				 * Waiting here keeps the encoder from falling behind with frames piling up in memory.
-				 */
-				await take.source.add(seconds, 1 / fps);
-			}
+				return take.source.add(seconds, 1 / fps);
+			});
+
+			/**
+			 * Waiting here keeps the encoders from falling behind with frames piling up in memory.
+			 * They work at the same time, so this waits for the slower one, not for both in a row.
+			 */
+			await Promise.all(added);
 
 			onProgress?.({
 				currentSecond: Math.min(Math.floor(seconds) + 1, durationSeconds),
@@ -500,7 +513,8 @@ async function recordOverBackgrounds (
 				percent: Math.round((frame + 1) / frameCount * 100),
 			});
 
-			await yieldToPage();
+			if (0 === (frame + 1) % FRAMES_PER_YIELD)
+				await yieldToPage();
 		}
 
 		await Promise.all(takes.map((take) => take.output.finalize()));
@@ -522,17 +536,14 @@ async function recordOverBackgrounds (
 		model.dispose();
 		stage.dispose();
 
-		for (const take of takes) {
-			take.renderer.dispose();
+		renderer.dispose();
 
-			/**
-			 * Frees the WebGL context now: a recording opens one per background, and browsers only
-			 * keep a few.
-			 */
-			take.renderer.forceContextLoss();
+		/**
+		 * Frees the WebGL context now: browsers only keep a few, and every recording opens one.
+		 */
+		renderer.forceContextLoss();
 
-			if (!options.previewHost)
-				take.canvas.remove();
-		}
+		if (!options.previewHost)
+			canvas.remove();
 	}
 }

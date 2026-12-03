@@ -350,7 +350,7 @@ export class ProfilePage implements OnInit {
 
 	/**
 	 * Generates the preview video of one of the user's creations, or records it again when it has
-	 * one: runs its program on the cube, records it with the usual 15 second preset and uploads the
+	 * one: runs its program on the cube, records it with the usual preset and uploads the
 	 * video to the creation, replacing the one it had.
 	 */
 	protected async generateVideo (item: UserCreation): Promise<void> {
