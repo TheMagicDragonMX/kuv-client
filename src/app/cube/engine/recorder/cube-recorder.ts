@@ -10,6 +10,9 @@
  *
  * The video has a solid background (not every browser can record transparency), so the preview of
  * a creation is recorded twice in the same pass, once over the background of each theme of the app.
+ * A soft shadow on the floor under the cube is part of the video, made for each background, so the
+ * page showing it needs no shadow of its own. So is the light of the LEDs on the floor around the
+ * cube: a soft glow in the color of the LEDs that are on, which changes with them.
  * The same pass takes its thumbnail: the face of the cube with the most LEDs on, at the frame where
  * one had the most.
  */
@@ -137,6 +140,151 @@ export type RecordResult = {
 	width: number;
 	height: number;
 };
+
+/**
+ * How the shadow under the cube looks over a light background: a dark slate, faint, like the
+ * shadows of the page in the light theme.
+ */
+const LIGHT_SHADOW = { color: '#1e293b', opacity: 0.22 };
+
+/**
+ * How the shadow under the cube looks over a dark background: black and stronger, since over a
+ * dark color a shadow barely shows.
+ */
+const DARK_SHADOW = { color: '#000000', opacity: 0.6 };
+
+/**
+ * The shadow under the cube for a background: the light one when the background is light.
+ */
+function shadowFor (background: string): { color: string; opacity: number } {
+	const { l } = new THREE.Color(background).getHSL({ h: 0, s: 0, l: 0 });
+
+	return 0.5 < l ? LIGHT_SHADOW : DARK_SHADOW;
+}
+
+/**
+ * How the glow of the LEDs on the floor is drawn over a background: at most how opaque (0 to 1),
+ * and whether it adds its light to what is under it or tints it.
+ */
+type GlowLook = {
+	/**
+	 * How opaque the glow is where it is strongest, when the LEDs light it fully.
+	 */
+	opacity: number;
+
+	/**
+	 * True to add its light to what is under it, false to tint it.
+	 */
+	added: boolean;
+};
+
+/**
+ * How the glow looks over a light background: it tints the floor, since added light would not
+ * show over a light color. As strong as the glow of option A of the home page.
+ */
+const LIGHT_GLOW: GlowLook = { opacity: 0.45, added: false };
+
+/**
+ * How the glow looks over a dark background: added light, a little stronger, since the page shows
+ * only what is lighter than it (the video is blended with `lighten`).
+ */
+const DARK_GLOW: GlowLook = { opacity: 0.55, added: true };
+
+/**
+ * The glow on the floor for a background: the light one when the background is light.
+ */
+function glowFor (background: string): GlowLook {
+	const { l } = new THREE.Color(background).getHSL({ h: 0, s: 0, l: 0 });
+
+	return 0.5 < l ? LIGHT_GLOW : DARK_GLOW;
+}
+
+/**
+ * The faces whose light falls on the floor: the four sides. The top one shines upward.
+ */
+const SIDE_FACES: readonly Face[] = [ Face.FRONT, Face.RIGHT, Face.LEFT, Face.BACK ];
+
+/**
+ * How strong the glow is when only a few LEDs are on (0 to 1), so a small drawing still lights
+ * the floor a little.
+ */
+const GLOW_MIN_STRENGTH = 0.5;
+
+/**
+ * Share of the LEDs of the sides that have to be on for the glow to be at full strength.
+ */
+const GLOW_FULL_SHARE = 0.12;
+
+/**
+ * Seconds the glow takes to get about two thirds of the way to the light of the LEDs, so LEDs that
+ * flash do not make it flicker.
+ */
+const GLOW_EASE_SECONDS = 0.15;
+
+/**
+ * Follows the light of the LEDs on the sides of the cube, frame after frame, for the glow on the
+ * floor: the color of the LEDs that are on, mixed and as bright as it can be with that hue, and
+ * how strong it is (more LEDs on, a stronger glow; none, no glow). It changes smoothly.
+ */
+class LedGlow {
+	/**
+	 * The color of the glow.
+	 */
+	readonly color = new THREE.Color(0, 0, 0);
+
+	/**
+	 * How strong the glow is, from 0 (none) to 1.
+	 */
+	strength = 0;
+
+	/**
+	 * The color the LEDs of the frame ask for, reused from frame to frame.
+	 */
+	private readonly target = new THREE.Color(0, 0, 0);
+
+	/**
+	 * False until the first frame, which the glow takes as it is, so the video starts with it.
+	 */
+	private started = false;
+
+	/**
+	 * Looks at the LEDs of a frame and moves the glow toward their light, as far as `seconds` (the
+	 * time since the last frame) allows.
+	 */
+	follow (state: CubeState, seconds: number): void {
+		let red = 0;
+		let green = 0;
+		let blue = 0;
+		let lit = 0;
+
+		for (const face of SIDE_FACES)
+			for (const pixel of state.facePixels(face))
+				if (0 !== pixel) {
+					red += pixel >> 16 & 0xff;
+					green += pixel >> 8 & 0xff;
+					blue += pixel & 0xff;
+					lit += 1;
+				}
+
+		const step = this.started ? 1 - Math.exp(-seconds / GLOW_EASE_SECONDS) : 1;
+		let strength = 0;
+
+		/**
+		 * With no LED on the color stays as it was, so the glow fades out in it.
+		 */
+		if (0 < lit) {
+			const brightest = Math.max(red, green, blue);
+			const share = lit / (SIDE_FACES.length * FACE_RESOLUTION * FACE_RESOLUTION);
+
+			this.target.setRGB(red / brightest, green / brightest, blue / brightest, THREE.SRGBColorSpace);
+			this.color.lerp(this.target, step);
+			strength = Math.min(1, GLOW_MIN_STRENGTH + (1 - GLOW_MIN_STRENGTH) * share / GLOW_FULL_SHARE);
+		}
+
+		this.strength += (strength - this.strength) * step;
+		this.started = true;
+	}
+}
 
 /**
  * The codecs a video is encoded with, the first one the browser can encode. VP9 and VP8 go in a
@@ -287,6 +435,16 @@ type Take = {
 	background: string;
 
 	/**
+	 * The shadow under the cube, made for the background.
+	 */
+	shadow: { color: string; opacity: number };
+
+	/**
+	 * The glow of the LEDs on the floor, made for the background.
+	 */
+	glow: GlowLook;
+
+	/**
 	 * The canvas the frames are drawn on.
 	 */
 	canvas: HTMLCanvasElement;
@@ -325,7 +483,7 @@ type Recording = {
 /**
  * Runs a program once and records it into one video per background. Every frame is drawn on the
  * canvas of each video, so they all show the same moment; only the color behind the cube (and the
- * fog, which fades into it) changes. Every frame is also looked at for the thumbnail.
+ * fog, which fades into it, and the shadow and the glow under the cube, made for it) changes. Every frame is also looked at for the thumbnail.
  */
 async function recordOverBackgrounds (
 	program: Program,
@@ -374,7 +532,7 @@ async function recordOverBackgrounds (
 
 		output.addVideoTrack(source, { frameRate: fps });
 
-		return { background, canvas, renderer, source, output };
+		return { background, shadow: shadowFor(background), glow: glowFor(background), canvas, renderer, source, output };
 	});
 
 	if (options.previewHost)
@@ -395,6 +553,7 @@ async function recordOverBackgrounds (
 	const radius = 7.5;
 	const phi = SIDE_VIEW_POLAR;
 	const thumbnail = new ThumbnailPicker();
+	const glow = new LedGlow();
 
 	try {
 		await Promise.all(takes.map((take) => take.output.start()));
@@ -408,6 +567,7 @@ async function recordOverBackgrounds (
 			engine.tick(seconds * 1000);
 			model.syncIfChanged();
 			thumbnail.look(engine.state);
+			glow.follow(engine.state, 1 / fps);
 
 			const theta = progress * Math.PI * 2 * rotations;
 			camera.position.set(
@@ -417,9 +577,12 @@ async function recordOverBackgrounds (
 			);
 			camera.lookAt(target);
 			model.hideFacesAway(camera);
+			stage.turnGlow(theta);
 
 			for (const take of takes) {
 				stage.setFogColor(take.background);
+				stage.showShadow(take.shadow.color, take.shadow.opacity);
+				stage.showGlow(glow.color, take.glow.opacity * glow.strength, take.glow.added);
 				take.renderer.render(stage.scene, camera);
 
 				/**

@@ -22,21 +22,6 @@ export const LED_CLASS: Record<LedColor, string> = {
 };
 
 /**
- * The background of the glow under a cube, for each color. They are written in full so Tailwind
- * finds them.
- */
-const GLOW_CLASS: Record<LedColor, string> = {
-	red: 'bg-led-red',
-	orange: 'bg-led-orange',
-	yellow: 'bg-led-yellow',
-	green: 'bg-led-green',
-	cyan: 'bg-led-cyan',
-	blue: 'bg-led-blue',
-	violet: 'bg-led-violet',
-	pink: 'bg-led-pink',
-};
-
-/**
  * The class of an LED that is off.
  */
 export const LED_OFF = 'bg-led-off';
@@ -84,8 +69,8 @@ export const ARROW_ROOM = 48;
 
 /**
  * A card of the home page, with no frame: the animation itself playing in a loop (its video, only
- * while the card is on screen; without one, a drawing made of LEDs), floating on the page over a
- * soft glow of its color, and below it its name, its author (with their small picture) and a
+ * while the card is on screen; without one, a drawing made of LEDs), floating on the page with the
+ * shadow and the glow of its LEDs its video was recorded with, and below it its name, its author (with their small picture) and a
  * button to like it. While the video loads, pixels move around in its place. The video, the LEDs
  * and the picture of the author are decoration; the card is described by its text. Pressing the
  * card anywhere but on its like button opens the animation.
@@ -120,13 +105,10 @@ export const ARROW_ROOM = 48;
 		'(focusout)': 'leave($event)',
 	},
 	template: `
-		<!-- No frame and no background of its own: the cube floats on the page, with a soft glow of its color under it, and the name, the author and the likes below it. The glow that follows the mouse stays off it, since it would show through the blended video. -->
+		<!-- No frame and no background of its own: the cube floats on the page (its shadow and the glow of its LEDs are in the video), and the name, the author and the likes below it. The glow that follows the mouse stays off it, since it would show through the blended video. -->
 		<article class="relative flex flex-col gap-2" data-no-glow>
 			<!-- The picture, square. It lifts a little under the pointer, before the expanded card shows. -->
 			<div class="relative aspect-square w-full" aria-hidden="true">
-				<!-- The glow under the cube, in the color of its picture. -->
-				<div class="absolute inset-x-[15%] bottom-[4%] h-[10%] rounded-[50%] opacity-45 blur-[10px]" [class]="glowClass()"></div>
-
 				@if (previewSource(); as source) {
 					<!-- The animation itself, playing in a loop while the card is on screen. It only starts loading the first time the card is seen, and stops while the expanded card covers it. If it cannot be loaded, the card shows the drawing instead. It is blended into the page, so the background it was recorded over goes away and only the cube shows: the lighter of the two in the dark theme, the darker in the light one. The lift is on the video itself, since a lift on what holds it would cut it off from the page it blends into. -->
 					<video #preview [appPlayWhenVisible]="source" [active]="!isOpen()" class="relative block size-full object-cover mix-blend-lighten transition-transform duration-150 ease-[steps(2)] motion-reduce:transition-none group-hover/card:-translate-y-1 [.light_&]:mix-blend-darken" loop muted playsinline (loadeddata)="videoReady.set(true)" (error)="videoFailed.set(true)"></video>
@@ -408,12 +390,6 @@ export class AnimationCardComponent {
 	 * The LEDs of the picture, row after row.
 	 */
 	protected readonly dots = computed(() => artOf(this.animation().art));
-
-	/**
-	 * The classes of the glow under the cube: the color of the first LED of its picture that is on,
-	 * or cyan when none is.
-	 */
-	protected readonly glowClass = computed(() => GLOW_CLASS[this.dots().find((dot) => null !== dot) ?? 'cyan']);
 
 	/**
 	 * The likes as written on the card, counting the user's own.
