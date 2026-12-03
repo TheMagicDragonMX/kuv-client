@@ -100,14 +100,17 @@ export type PreviewVideos = Record<PreviewTheme, RecordResult>;
  * enough: the LEDs change at most 30 times a second (the tick rate of the engine), and the camera
  * turns so slowly that the edges of the cube move about 2 pixels from one frame to the next. At
  * 60, every state of the LEDs was in two frames, and a video cost about 40% more to play and
- * weighed several times more. The bitrate keeps the data per frame it had at 60 frames and 5 Mbps.
+ * weighed several times more. It is 400 pixels square, not 480: the cards of the home page show
+ * it at about 230 pixels, and the smaller video records about a quarter faster. 1 Mbps is enough
+ * for sharp LEDs on a flat background: at 2.5 Mbps each video weighed about twice as much, which
+ * made saving (the upload) and playing them slower, for little that could be seen.
  */
 export const PREVIEW_VIDEO_OPTIONS = {
 	durationSeconds: 15,
 	fps: 30,
-	width: 480,
-	height: 480,
-	bitrate: 2_500_000,
+	width: 400,
+	height: 400,
+	bitrate: 1_000_000,
 	rotations: 1,
 } satisfies RecordCubeOptions;
 

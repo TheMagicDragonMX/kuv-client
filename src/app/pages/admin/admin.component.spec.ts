@@ -143,6 +143,33 @@ describe('AdminPage', () => {
 		server.verify();
 	});
 
+	it('records the next creation while the preview before it is still uploading', async () => {
+		const { fixture, server, element } = createPage([ creation(1, false), creation(2, false) ]);
+
+		([ ...element.querySelectorAll('button') ].find((button) => button.textContent?.includes('Generar las que faltan')) as HTMLElement).click();
+
+		server.expectOne(`${environment.apiUrl}/creations/1`).flush({ ...creation(1, false), programFile: PROGRAM_FILE });
+		await settle();
+
+		const firstUpload = server.expectOne(`${environment.apiUrl}/admin/creations/1/preview`);
+		fixture.detectChanges();
+
+		expect(element.querySelectorAll('li')[0].textContent).toContain('Subiendo');
+
+		server.expectOne(`${environment.apiUrl}/creations/2`).flush({ ...creation(2, false), programFile: PROGRAM_FILE });
+		await settle();
+		expect(recorder.record).toHaveBeenCalledTimes(2);
+
+		firstUpload.flush({ ...creation(1, true), userId: 11, description: null });
+		await settle();
+		server.expectOne(`${environment.apiUrl}/admin/creations/2/preview`).flush({ ...creation(2, true), userId: 12, description: null });
+		await settle();
+		fixture.detectChanges();
+
+		expect([ ...element.querySelectorAll('li') ].every((row) => row.textContent?.includes('Listo'))).toBe(true);
+		server.verify();
+	});
+
 	it('keeps going when one fails, and marks it', async () => {
 		recorder.record.mockRejectedValueOnce(new Error('no WebGL'));
 

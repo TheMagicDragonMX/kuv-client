@@ -4,7 +4,7 @@
 			<p class="text-xs font-extrabold tracking-[0.18em] text-accent-pink uppercase">Super administrador</p>
 			<h1 id="admin-title" class="font-display text-[clamp(2rem,6vw,2.75rem)] leading-[1.05] font-bold">Panel</h1>
 			<p class="max-w-160 text-base text-slate-400">
-				Todas las creaciones de todos los usuarios, públicas y privadas. Desde aquí puedes grabar su video y su miniatura sin entrar con la cuenta de cada quien. La grabación ocurre en esta pestaña: déjala abierta mientras termina.
+				Todas las creaciones de todos los usuarios, públicas y privadas. Desde aquí puedes grabar su video sin entrar con la cuenta de cada quien. La grabación ocurre en esta pestaña: déjala abierta mientras termina.
 			</p>
 		</div>
 
@@ -133,6 +133,9 @@
 								@switch (statuses()[creation.id]) {
 									@case ('recording') {
 										<span class="text-sm font-bold text-accent-pink" role="status">Grabando {{ progress()?.percent ?? 0 }}%</span>
+									}
+									@case ('uploading') {
+										<span class="text-sm font-bold text-sky-300" role="status">Subiendo…</span>
 									}
 									@case ('queued') {
 										<span class="text-sm text-slate-400">En espera</span>

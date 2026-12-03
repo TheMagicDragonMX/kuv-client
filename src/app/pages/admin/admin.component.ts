@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, injec
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { PlayWhenVisibleDirective } from '../../components/play-when-visible.directive';
-import { PREVIEW_BACKGROUNDS, PREVIEW_VIDEO_OPTIONS, RecordProgress } from '../../cube';
+import { PREVIEW_BACKGROUNDS, PREVIEW_VIDEO_OPTIONS, PreviewVideos, RecordProgress } from '../../cube';
 import { AdminCreation } from '../../models';
 import { AuthSession } from '../../services/auth-session.service';
 import { PreviewRecorder } from '../../services/preview-recorder.service';
@@ -18,9 +18,9 @@ export type AdminFilter = 'all' | 'missing' | 'done';
 
 /**
  * Where a creation stands in the recording queue of this visit: waiting for its turn, being
- * recorded, recorded or failed. Creations that were never queued have none.
+ * recorded, being uploaded, done or failed. Creations that were never queued have none.
  */
-export type RecordingStatus = 'queued' | 'recording' | 'done' | 'failed';
+export type RecordingStatus = 'queued' | 'recording' | 'uploading' | 'done' | 'failed';
 
 /**
  * The tabs that filter the list, and what each one says.
@@ -37,7 +37,8 @@ const FILTERS: { value: AdminFilter; label: string }[] = [
  * (its two videos), whoever owns them: one at
  * a time from its row, or all of them in a queue. Recording happens in this tab, the same way the
  * editor and the profile do it, and each preview is uploaded as soon as it is ready, so stopping
- * halfway keeps what was done.
+ * halfway keeps what was done. A preview uploads while the next creation is being recorded, so the
+ * queue does not wait for the network.
  */
 @Component({
 	selector: 'app-admin',
@@ -121,7 +122,8 @@ export class AdminPage implements OnInit {
 	protected readonly batchSize = signal(0);
 
 	/**
-	 * How many of the running batch are finished, recorded or failed.
+	 * How many of the running batch are done recording, well or not (the last one may still be
+	 * uploading), to say which one is being recorded.
 	 */
 	protected readonly batchFinished = signal(0);
 
@@ -132,9 +134,21 @@ export class AdminPage implements OnInit {
 	protected readonly stopping = signal(false);
 
 	/**
-	 * True while the queue is being worked through.
+	 * How many previews are being uploaded: at most one, while the next creation is recorded.
 	 */
-	protected readonly running = computed(() => null !== this.current() || 0 < this.queue().length);
+	private readonly uploads = signal(0);
+
+	/**
+	 * True while the queue is being worked through: recording, waiting, or still uploading the last
+	 * preview.
+	 */
+	protected readonly running = computed(() => null !== this.current() || 0 < this.queue().length || 0 < this.uploads());
+
+	/**
+	 * True from when the queue starts being worked through until its last upload ends, so adding
+	 * creations meanwhile does not start a second loop over it.
+	 */
+	private working = false;
 
 	/**
 	 * The color behind the videos: the one the video of the current theme was recorded over, so the
@@ -332,18 +346,32 @@ export class AdminPage implements OnInit {
 			return next;
 		});
 
-		if (null === this.current())
+		if (!this.working)
 			void this.work();
 	}
 
 	/**
 	 * Records the creations of the queue one after another, until it is empty or stopped, and then
-	 * says how it went.
+	 * says how it went. Each preview uploads while the next creation is recorded; before starting
+	 * another upload it waits for the one before, so at most two previews are kept in memory.
 	 */
 	private async work (): Promise<void> {
 		let recorded = 0;
 		let failed = 0;
+		let uploading: Promise<boolean> | null = null;
 
+		/**
+		 * Counts how one creation went, once its upload (or its recording, when that failed) ended.
+		 */
+		const tally = (worked: boolean): void => {
+			if (worked)
+				recorded += 1;
+
+			else
+				failed += 1;
+		};
+
+		this.working = true;
 		this.stopping.set(false);
 
 		for (let id = this.queue()[0]; undefined !== id; id = this.queue()[0]) {
@@ -354,15 +382,28 @@ export class AdminPage implements OnInit {
 			if (!creation)
 				continue;
 
-			if (await this.record(creation))
-				recorded += 1;
+			const videos = await this.record(creation);
 
-			else
-				failed += 1;
-
+			/**
+			 * The count of the header follows the recordings: the upload goes on behind the next one.
+			 */
 			this.batchFinished.update((finished) => finished + 1);
+
+			if (!videos) {
+				tally(false);
+				continue;
+			}
+
+			if (uploading)
+				tally(await uploading);
+
+			uploading = this.upload(creation, videos);
 		}
 
+		if (uploading)
+			tally(await uploading);
+
+		this.working = false;
 		this.batchSize.set(0);
 		this.batchFinished.set(0);
 		this.stopping.set(false);
@@ -378,11 +419,10 @@ export class AdminPage implements OnInit {
 	}
 
 	/**
-	 * Records the preview of one creation and uploads it: reads its program, runs it on the cube
-	 * with the usual preset (the same as the editor's) and replaces its videos.
-	 * Answers whether it worked.
+	 * Records the preview of one creation: reads its program and runs it on the cube with the usual
+	 * preset (the same as the editor's). Answers the videos, or null when it failed.
 	 */
-	private async record (creation: AdminCreation): Promise<boolean> {
+	private async record (creation: AdminCreation): Promise<PreviewVideos | null> {
 		this.current.set(creation);
 		this.progress.set({ currentSecond: 1, totalSeconds: PREVIEW_VIDEO_OPTIONS.durationSeconds, percent: 0 });
 		this.setStatus(creation.id, 'recording');
@@ -396,25 +436,36 @@ export class AdminPage implements OnInit {
 			 */
 			await new Promise((resolve) => setTimeout(resolve, 50));
 
-			const videos = await this.recorder.record(
+			return await this.recorder.record(
 				program,
 				{ environment, previewHost: this.recordingHost()?.nativeElement },
 				(progress) => this.progress.set(progress),
 			);
+		}
 
-			try {
-				await firstValueFrom(this.admin.setPreview({ id: creation.id }, { videos }));
-			}
+		catch (error) {
+			console.error(`The preview of creation ${creation.id} could not be recorded`, error);
+			this.setStatus(creation.id, 'failed');
 
-			finally {
+			return null;
+		}
 
-				/**
-				 * The videos are only needed until they are uploaded, and a long queue would keep
-				 * every one of them in memory otherwise.
-				 */
-				URL.revokeObjectURL(videos.dark.url);
-				URL.revokeObjectURL(videos.light.url);
-			}
+		finally {
+			this.current.set(null);
+			this.progress.set(null);
+		}
+	}
+
+	/**
+	 * Uploads the recorded preview of a creation, replacing its videos, and shows the new one in its
+	 * row. Answers whether it worked.
+	 */
+	private async upload (creation: AdminCreation, videos: PreviewVideos): Promise<boolean> {
+		this.uploads.update((count) => count + 1);
+		this.setStatus(creation.id, 'uploading');
+
+		try {
+			await firstValueFrom(this.admin.setPreview({ id: creation.id }, { videos }));
 
 			this.creations.update((creations) => creations?.map((candidate) => creation.id === candidate.id ? { ...candidate, hasVideo: true } : candidate) ?? null);
 			this.versions.update((versions) => ({ ...versions, [creation.id]: Date.now() }));
@@ -430,15 +481,21 @@ export class AdminPage implements OnInit {
 		}
 
 		catch (error) {
-			console.error(`The preview of creation ${creation.id} could not be recorded`, error);
+			console.error(`The preview of creation ${creation.id} could not be uploaded`, error);
 			this.setStatus(creation.id, 'failed');
 
 			return false;
 		}
 
 		finally {
-			this.current.set(null);
-			this.progress.set(null);
+
+			/**
+			 * The videos are only needed until they are uploaded, and a long queue would keep every
+			 * one of them in memory otherwise.
+			 */
+			URL.revokeObjectURL(videos.dark.url);
+			URL.revokeObjectURL(videos.light.url);
+			this.uploads.update((count) => count - 1);
 		}
 	}
 
