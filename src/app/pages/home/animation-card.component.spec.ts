@@ -81,6 +81,16 @@ describe('AnimationCardComponent', () => {
 		expect(loader().classList.contains('invisible')).toBe(true);
 	});
 
+	it('keeps the pixels away when only the access token in the address of the video is renewed', () => {
+		const { fixture, video, loader } = createLoadingCard();
+
+		video.dispatchEvent(new Event('loadeddata'));
+		fixture.componentRef.setInput('animation', { ...ANIMATION, video: 'corazon.webm?access_token=new' });
+		fixture.detectChanges();
+
+		expect(loader().classList.contains('invisible')).toBe(true);
+	});
+
 	it('shows the drawing instead when the video cannot be loaded', () => {
 		const { fixture, picture, video } = createLoadingCard();
 

@@ -7,6 +7,32 @@ import { DestroyRef, Directive, ElementRef, afterNextRender, effect, inject, inp
 const VISIBLE_SHARE = 0.25;
 
 /**
+ * The query parameter that carries the access token in the address of a video. The session renews
+ * the token now and then, which changes the address but not the video.
+ */
+const TOKEN_PARAM = 'access_token';
+
+/**
+ * What tells one video from another: its address without the access token, or null when there is
+ * no address. Two addresses that only differ in their token give the same key, so a renewed token
+ * neither reloads a video nor makes a page think its video is loading again.
+ */
+export function videoKey (address: string | null | undefined): string | null {
+	if (!address)
+		return null;
+
+	const url = new URL(address, 'http://video.invalid');
+	url.searchParams.delete(TOKEN_PARAM);
+
+	/**
+	 * Built by hand, since some URL implementations keep a lone `?` once the last parameter is gone.
+	 */
+	const query = url.searchParams.toString();
+
+	return `${url.origin}${url.pathname}${query ? `?${query}` : ''}`;
+}
+
+/**
  * Loads a muted, looping video only once it comes on screen, and plays it only while someone can
  * see it: while it is on screen, the page is not hidden (another tab, a minimized window) and the
  * page did not turn it off (`active`). Otherwise it is paused, so nothing is decoded for nobody.
@@ -16,7 +42,8 @@ const VISIBLE_SHARE = 0.25;
  * without waiting. A list of cards with a video each would otherwise download and decode every one
  * of them at once, also the ones nobody sees (further down, or further along a row that scrolls
  * sideways). Once loaded it keeps what it has; when it stops being seen it only pauses. A new
- * address is taken the next time it is seen.
+ * address is taken the next time it is seen, unless only its access token changed: that is still
+ * the same video, so the one already loaded keeps playing instead of starting over.
  *
  * It replaces the `autoplay` attribute; the video should have `muted` and `loop`. Without
  * IntersectionObserver it counts as always on screen, as `autoplay` would.
@@ -90,14 +117,14 @@ export class PlayWhenVisibleDirective {
 	}
 
 	/**
-	 * Gives the video its address when it is wanted and does not have it yet (letting it load
-	 * whole), then plays it while it can be seen and pauses it otherwise.
+	 * Gives the video its address when it is wanted and does not have that video yet (letting it
+	 * load whole), then plays it while it can be seen and pauses it otherwise.
 	 */
 	private update (): void {
 		const source = this.source();
 		const wanted = this.active() && this.onScreen();
 
-		if (wanted && this.video.getAttribute('src') !== source) {
+		if (wanted && videoKey(this.video.getAttribute('src')) !== videoKey(source)) {
 			this.video.preload = 'auto';
 			this.video.src = source;
 		}

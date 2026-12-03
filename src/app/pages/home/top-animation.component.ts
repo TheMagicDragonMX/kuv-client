@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal, output } from '@angular/core';
 import { AvatarComponent } from '../../components/avatar/avatar.component';
 import { PixelLoaderComponent } from '../../components/pixel-loader/pixel-loader.component';
-import { PlayWhenVisibleDirective } from '../../components/play-when-visible.directive';
+import { PlayWhenVisibleDirective, videoKey } from '../../components/play-when-visible.directive';
 import { HEART, LED_CLASS, LED_OFF } from './animation-card.component';
 import { ART_SIDE, CommunityAnimation, Dot, artOf, formatLikes } from './home-data';
 
@@ -154,16 +154,24 @@ export class TopAnimationComponent {
 	protected readonly skeletonLines = [ 'h-5 w-40', 'h-9 w-4/5', 'h-5 w-48', 'h-5 w-full', 'h-5 w-11/12', 'h-5 w-2/3' ];
 
 	/**
-	 * True once the video has its first frame, so the loader goes away. It starts over with another
-	 * video.
+	 * The video of the animation, told apart without the access token of its address (see
+	 * `videoKey`). It is a signal of its own, so what depends on it only changes when the video does,
+	 * not every time the animation is given again, or with a renewed token.
 	 */
-	protected readonly videoReady = linkedSignal({ source: () => this.animation()?.video, computation: () => false });
+	private readonly videoId = computed(() => videoKey(this.animation()?.video));
+
+	/**
+	 * True once the video has its first frame, so the loader goes away. It starts over with another
+	 * video, but not when only the access token in its address is renewed: the video keeps playing
+	 * then, and nothing would load to take the loader away again.
+	 */
+	protected readonly videoReady = linkedSignal({ source: this.videoId, computation: () => false });
 
 	/**
 	 * True when the video could not be loaded, so the drawing is shown instead. It starts over with
-	 * another video.
+	 * another video, but not when only the access token in its address is renewed.
 	 */
-	protected readonly videoFailed = linkedSignal({ source: () => this.animation()?.video, computation: () => false });
+	protected readonly videoFailed = linkedSignal({ source: this.videoId, computation: () => false });
 
 	/**
 	 * The address of the video the card plays, or null to show the drawing.

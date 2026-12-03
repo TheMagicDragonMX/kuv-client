@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { PlayWhenVisibleDirective } from './play-when-visible.directive';
+import { PlayWhenVisibleDirective, videoKey } from './play-when-visible.directive';
 
 /**
  * A page with one video that plays only while it is on screen.
@@ -154,5 +154,27 @@ describe('PlayWhenVisibleDirective', () => {
 		fixture.componentInstance.source.set('other.mp4?v=2');
 		await fixture.whenStable();
 		expect(video.getAttribute('src')).toBe('other.mp4?v=2');
+	});
+
+	it('keeps playing the video it has when only the access token of its address changes', async () => {
+		const { fixture, video, show } = await createPage();
+
+		fixture.componentInstance.source.set('clip.mp4?theme=dark&access_token=old');
+		await show(true);
+		expect(video.getAttribute('src')).toBe('clip.mp4?theme=dark&access_token=old');
+
+		fixture.componentInstance.source.set('clip.mp4?theme=dark&access_token=new');
+		await fixture.whenStable();
+		expect(video.getAttribute('src')).toBe('clip.mp4?theme=dark&access_token=old');
+
+		fixture.componentInstance.source.set('clip.mp4?theme=light&access_token=new');
+		await fixture.whenStable();
+		expect(video.getAttribute('src')).toBe('clip.mp4?theme=light&access_token=new');
+	});
+
+	it('tells videos apart by their address without the access token', () => {
+		expect(videoKey('https://api.test/creations/1/video?theme=dark&access_token=a')).toBe(videoKey('https://api.test/creations/1/video?theme=dark&access_token=b'));
+		expect(videoKey('https://api.test/creations/1/video?theme=dark')).not.toBe(videoKey('https://api.test/creations/1/video?theme=light'));
+		expect(videoKey(null)).toBeNull();
 	});
 });
