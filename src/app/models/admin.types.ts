@@ -23,7 +23,7 @@ export type AdminCreation = {
 	authorUsername: string;
 
 	/**
-	 * Whether it has its preview: the videos and the thumbnail.
+	 * Whether it has its preview: the two videos.
 	 */
 	hasVideo: boolean;
 

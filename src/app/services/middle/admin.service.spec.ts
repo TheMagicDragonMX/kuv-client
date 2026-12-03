@@ -31,10 +31,10 @@ describe('AdminService', () => {
 		server.verify();
 	});
 
-	it('replaces the preview of a creation with only its two videos and its thumbnail', () => {
+	it('replaces the preview of a creation with only its two videos', () => {
 		const service = TestBed.inject(AdminService);
 		const server = TestBed.inject(HttpTestingController);
-		const videos: PreviewVideos = { dark: recording('video/webm'), light: recording('video/mp4'), thumbnail: new Blob([ 'png' ], { type: 'image/png' }) };
+		const videos: PreviewVideos = { dark: recording('video/webm'), light: recording('video/mp4') };
 
 		service.setPreview({ id: 7 }, { videos }).subscribe();
 
@@ -42,10 +42,9 @@ describe('AdminService', () => {
 		const body = request.request.body as FormData;
 
 		expect(request.request.method).toBe('PUT');
-		expect([ ...body.keys() ]).toEqual([ 'videoDark', 'videoLight', 'thumbnail' ]);
+		expect([ ...body.keys() ]).toEqual([ 'videoDark', 'videoLight' ]);
 		expect((body.get('videoDark') as File).name).toBe('preview.webm');
 		expect((body.get('videoLight') as File).name).toBe('preview.mp4');
-		expect((body.get('thumbnail') as File).name).toBe('thumbnail.png');
 		server.verify();
 	});
 });

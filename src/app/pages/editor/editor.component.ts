@@ -17,7 +17,7 @@ import { CubeSendComponent } from '../../components/cube-send/cube-send.componen
 import { PixelIconComponent } from '../../components/pixel-icon/pixel-icon.component';
 import { AuthSession } from '../../services/auth-session.service';
 import { CreationsService } from '../../services/middle/creations.service';
-import { ProjectStorageService } from '../../services/project-storage.service';
+import { CustomProject, ProjectStorageService } from '../../services/project-storage.service';
 import { BackgroundPanelComponent } from './background-panel.component';
 import { backgroundsOf } from './backgrounds';
 import { BlocksTabComponent } from './blocks-tab.component';
@@ -71,6 +71,12 @@ export class EditorPage implements OnInit {
 	 * Identifier of the creation currently loaded from the API, or null if new.
 	 */
 	protected readonly currentCreationId = signal<number | null>(null);
+
+	/**
+	 * The project saved in this browser that is open (for someone who is not signed in), or null
+	 * when it is a new one. Saving it again replaces it, with its new video, instead of adding a copy.
+	 */
+	private readonly currentLocalProject = signal<Pick<CustomProject, 'id' | 'createdAt'> | null>(null);
 
 	/**
 	 * The tabs of the side panel.
@@ -171,6 +177,7 @@ export class EditorPage implements OnInit {
 						error: async () => {
 							const project = await this.projectStorage.get(projectId);
 							if (project) {
+								this.currentLocalProject.set({ id: project.id, createdAt: project.createdAt });
 								this.exportTitle.set(project.title);
 								this.exportDescription.set(project.description);
 								if (project.environment)
@@ -188,6 +195,7 @@ export class EditorPage implements OnInit {
 
 				const project = await this.projectStorage.get(projectId);
 				if (project) {
+					this.currentLocalProject.set({ id: project.id, createdAt: project.createdAt });
 					this.exportTitle.set(project.title);
 					this.exportDescription.set(project.description);
 					if (project.environment)
@@ -264,13 +272,18 @@ export class EditorPage implements OnInit {
 					this.currentCreationId.set(created.id);
 				}
 			} else {
-				// Local storage fallback for unauthenticated users
-				const id = 'proj_' + Date.now();
+				/**
+				 * Not signed in: saved in this browser. The open project keeps its ID, so the new video
+				 * replaces the one it had; a new project gets one.
+				 */
+				const now = Date.now();
+				const local = this.currentLocalProject() ?? { id: 'proj_' + now, createdAt: now };
+
 				await this.projectStorage.save({
-					id,
+					id: local.id,
 					title: this.exportTitle().trim() || 'Sin título',
 					description: this.exportDescription().trim(),
-					createdAt: Date.now(),
+					createdAt: local.createdAt,
 					durationSeconds: PREVIEW_VIDEO_OPTIONS.durationSeconds,
 					program,
 					environment: this.environment(),
@@ -278,6 +291,7 @@ export class EditorPage implements OnInit {
 					videoBlob: result.dark.blob,
 					videoMimeType: result.dark.mimeType,
 				});
+				this.currentLocalProject.set(local);
 			}
 
 			this.exportSuccess.set(true);

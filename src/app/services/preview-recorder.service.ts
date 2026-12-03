@@ -18,7 +18,7 @@ export type PreviewRecordOptions = {
 };
 
 /**
- * Records the preview of a program (its two videos and its thumbnail) for the pages that inject it
+ * Records the preview of a program (its two videos) for the pages that inject it
  * rather than calling the recorder, so their tests can give them a fake one.
  */
 @Injectable({ providedIn: 'root' })

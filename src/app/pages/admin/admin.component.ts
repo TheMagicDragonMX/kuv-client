@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { PREVIEW_VIDEO_OPTIONS, RecordProgress } from '../../cube';
+import { PlayWhenVisibleDirective } from '../../components/play-when-visible.directive';
+import { PREVIEW_BACKGROUNDS, PREVIEW_VIDEO_OPTIONS, RecordProgress } from '../../cube';
 import { AdminCreation } from '../../models';
 import { AuthSession } from '../../services/auth-session.service';
 import { PreviewRecorder } from '../../services/preview-recorder.service';
+import { ThemeService } from '../../services/theme.service';
 import { SnackbarService } from '../../services/snackbar.service';
 import { AdminService } from '../../services/middle/admin.service';
 import { CreationsService } from '../../services/middle/creations.service';
@@ -31,7 +33,8 @@ const FILTERS: { value: AdminFilter; label: string }[] = [
 
 /**
  * The panel of the super admins. For now it lists every creation of every user, public or
- * private, and records their preview (the two videos and the thumbnail), whoever owns them: one at
+ * private, each with its video playing (while its row is on screen), and records their preview
+ * (its two videos), whoever owns them: one at
  * a time from its row, or all of them in a queue. Recording happens in this tab, the same way the
  * editor and the profile do it, and each preview is uploaded as soon as it is ready, so stopping
  * halfway keeps what was done.
@@ -40,7 +43,7 @@ const FILTERS: { value: AdminFilter; label: string }[] = [
 	selector: 'app-admin',
 	standalone: true,
 	changeDetection: ChangeDetectionStrategy.OnPush,
-	imports: [ RouterLink ],
+	imports: [ PlayWhenVisibleDirective, RouterLink ],
 	host: { '(window:beforeunload)': 'warnBeforeLeaving($event)' },
 	templateUrl: './admin.component.html',
 })
@@ -134,16 +137,44 @@ export class AdminPage implements OnInit {
 	protected readonly running = computed(() => null !== this.current() || 0 < this.queue().length);
 
 	/**
-	 * When the thumbnail of each creation recorded in this visit was made, by creation ID. It goes
-	 * at the end of the address, or the browser would keep showing the one it had before.
+	 * The color behind the videos: the one the video of the current theme was recorded over, so the
+	 * square and the video blend into one.
+	 */
+	protected readonly videoBackground = computed(() => PREVIEW_BACKGROUNDS[this.theme.theme()]);
+
+	/**
+	 * When the videos of each creation recorded in this visit were made, by creation ID. It goes at
+	 * the end of the address, so the row loads the new video instead of keeping the one it had.
 	 */
 	private readonly versions = signal<Record<number, number>>({});
 
 	/**
-	 * IDs of the creations whose thumbnail did not load (videos made before there were
-	 * thumbnails), which show a placeholder instead.
+	 * IDs of the creations whose video did not load, which show the cube icon instead.
 	 */
-	protected readonly brokenThumbnails = signal<ReadonlySet<number>>(new Set());
+	private readonly brokenVideos = signal<ReadonlySet<number>>(new Set());
+
+	/**
+	 * The address of the video of each creation that has one and could be loaded, by creation ID:
+	 * the recording made for the current theme.
+	 */
+	protected readonly videoUrls = computed(() => {
+		const theme = this.theme.theme();
+		const token = this.session.accessToken();
+		const versions = this.versions();
+		const broken = this.brokenVideos();
+		const urls: Record<number, string> = {};
+
+		for (const creation of this.creations() ?? []) {
+			if (!creation.hasVideo || broken.has(creation.id))
+				continue;
+
+			const url = this.creationsService.videoUrl({ id: creation.id, token, theme });
+
+			urls[creation.id] = creation.id in versions ? `${url}&v=${versions[creation.id]}` : url;
+		}
+
+		return urls;
+	});
 
 	/**
 	 * Where the cube is shown while a creation is recorded.
@@ -156,14 +187,19 @@ export class AdminPage implements OnInit {
 	private readonly admin = inject(AdminService);
 
 	/**
-	 * Reads the program of each creation and builds the address of its thumbnail.
+	 * Reads the program of each creation.
 	 */
 	private readonly creationsService = inject(CreationsService);
 
 	/**
-	 * The access token, for the addresses of the thumbnails.
+	 * The access token, for the addresses of the videos.
 	 */
 	private readonly session = inject(AuthSession);
+
+	/**
+	 * The theme of the app, which chooses the video each row plays.
+	 */
+	private readonly theme = inject(ThemeService);
 
 	/**
 	 * Tells how the recordings went.
@@ -192,23 +228,10 @@ export class AdminPage implements OnInit {
 	}
 
 	/**
-	 * The address of a creation's thumbnail, changed each time it is recorded again here.
+	 * Remembers that the video of a creation did not load, so its row shows the cube icon.
 	 */
-	protected thumbnailOf (creation: AdminCreation): string {
-		const url = this.creationsService.thumbnailUrl({ id: creation.id, token: this.session.accessToken() });
-		const version = this.versions()[creation.id];
-
-		if (undefined === version)
-			return url;
-
-		return `${url}${url.includes('?') ? '&' : '?'}v=${version}`;
-	}
-
-	/**
-	 * Remembers that a thumbnail did not load, so its placeholder shows.
-	 */
-	protected thumbnailFailed (id: number): void {
-		this.brokenThumbnails.update((broken) => new Set(broken).add(id));
+	protected videoFailed (id: number): void {
+		this.brokenVideos.update((broken) => new Set(broken).add(id));
 	}
 
 	/**
@@ -356,7 +379,7 @@ export class AdminPage implements OnInit {
 
 	/**
 	 * Records the preview of one creation and uploads it: reads its program, runs it on the cube
-	 * with the usual preset (the same as the editor's) and replaces its videos and thumbnail.
+	 * with the usual preset (the same as the editor's) and replaces its videos.
 	 * Answers whether it worked.
 	 */
 	private async record (creation: AdminCreation): Promise<boolean> {
@@ -395,7 +418,7 @@ export class AdminPage implements OnInit {
 
 			this.creations.update((creations) => creations?.map((candidate) => creation.id === candidate.id ? { ...candidate, hasVideo: true } : candidate) ?? null);
 			this.versions.update((versions) => ({ ...versions, [creation.id]: Date.now() }));
-			this.brokenThumbnails.update((broken) => {
+			this.brokenVideos.update((broken) => {
 				const next = new Set(broken);
 				next.delete(creation.id);
 

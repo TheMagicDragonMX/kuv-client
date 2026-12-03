@@ -252,7 +252,7 @@ export class HomePage {
 	private readonly feed = inject(FeedService);
 
 	/**
-	 * Builds the address of the videos and thumbnails.
+	 * Builds the address of the videos.
 	 */
 	private readonly creations = inject(CreationsService);
 
@@ -438,7 +438,7 @@ export class HomePage {
 	/**
 	 * A creation of the feed as the card shows it. Its likes are the ones of other people, since the
 	 * card adds the user's own while they like it. There are no categories in the API yet, so that
-	 * gets a stand-in, and so does the thumbnail of a creation that has none (its `art`). Its video
+	 * gets a stand-in, and so does its picture (its `art`). Its video
 	 * is the one recorded over the background of `theme`.
 	 */
 	private toAnimation (creation: FeedCreation, theme: Theme): CommunityAnimation {
@@ -451,7 +451,6 @@ export class HomePage {
 			author: creation.authorUsername,
 			authorPhoto: creation.authorPhoto,
 			video: creation.hasVideo ? this.creations.videoUrl({ id: creation.id, token, theme }) : null,
-			thumbnail: creation.hasVideo ? this.creations.thumbnailUrl({ id: creation.id, token }) : null,
 			likes: creation.likes - (creation.likedByViewer ? 1 : 0),
 			createdAt: creation.createdAt.slice(0, 10),
 			category: 'Nuevas',

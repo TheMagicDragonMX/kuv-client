@@ -57,12 +57,6 @@ export type CommunityAnimation = {
 	video?: string | null;
 
 	/**
-	 * Address of its thumbnail: a 64x64 picture of the face of the cube with the most LEDs on during
-	 * its video. Without one (or when it cannot be loaded) the card shows its `art` instead.
-	 */
-	thumbnail?: string | null;
-
-	/**
 	 * How many other people liked it: the user's own like is not counted here, the card adds it
 	 * while the user likes it.
 	 */
@@ -241,7 +235,7 @@ export function formatDate (day: string): string {
 export const ART_NAMES: ArtName[] = [ 'heart', 'smile', 'star', 'arrow', 'ghost', 'rainbow', 'spiral', 'rain', 'wave', 'snake', 'fire', 'checker' ];
 
 /**
- * The picture that stands for the animation with this id. Animations have no thumbnail yet, so
+ * The picture that stands for the animation with this id. Animations have no picture of their own, so
  * each one gets a picture from this list, always the same for the same id.
  */
 export function artFor (id: number): ArtName {

@@ -5,7 +5,7 @@ import { PreviewVideos } from '../cube';
  */
 export type AdminPreviewPayload = {
 	/**
-	 * The recorded videos, one per theme, and the thumbnail.
+	 * The recorded videos, one per theme.
 	 */
 	videos: PreviewVideos;
 };

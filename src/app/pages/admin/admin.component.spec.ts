@@ -25,7 +25,7 @@ function recording (): RecordResult {
 /**
  * What the recorder answers in these tests.
  */
-const VIDEOS: PreviewVideos = { dark: recording(), light: recording(), thumbnail: new Blob([ 'png' ], { type: 'image/png' }) };
+const VIDEOS: PreviewVideos = { dark: recording(), light: recording() };
 
 /**
  * A creation of the list.
@@ -95,6 +95,33 @@ describe('AdminPage', () => {
 
 		expect(rows()).toHaveLength(2);
 		expect(rows().every((row) => row.includes('Sin video'))).toBe(true);
+	});
+
+	it('plays the video of each creation that has one where its picture goes, and a cube for the rest', () => {
+		const { fixture, element } = createPage([ creation(1, true), creation(2, false) ]);
+		const [ withVideo, without ] = [ ...element.querySelectorAll('li') ];
+
+		expect(withVideo.querySelector('video')).not.toBeNull();
+		expect(without.querySelector('video')).toBeNull();
+		expect(without.querySelector('svg')).not.toBeNull();
+
+		withVideo.querySelector('video')?.dispatchEvent(new Event('error'));
+		fixture.detectChanges();
+
+		expect(withVideo.querySelector('video')).toBeNull();
+		expect(withVideo.querySelector('svg')).not.toBeNull();
+	});
+
+	it('plays the new video of a creation once it is recorded', async () => {
+		const { fixture, server, element } = createPage([ creation(1, false) ]);
+
+		([ ...element.querySelectorAll('button') ].find((button) => button.textContent?.includes('Generar las que faltan')) as HTMLElement).click();
+		await recordOne(server, 1);
+		fixture.detectChanges();
+		await fixture.whenStable();
+
+		expect(element.querySelector('li video')?.getAttribute('src')).toMatch(/\/creations\/1\/video\?.*&v=\d+$/);
+		server.verify();
 	});
 
 	it('records the creations without video one after another and uploads each preview', async () => {

@@ -23,7 +23,7 @@ export class AdminService {
 	}
 
 	/**
-	 * Replaces the preview of any creation (its two videos and its thumbnail) and nothing else.
+	 * Replaces the preview of any creation (its two videos) and nothing else.
 	 */
 	setPreview (params: CreationParams, payload: AdminPreviewPayload): Observable<UserCreation> {
 		const formData = new FormData();
