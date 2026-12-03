@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, retry, timeout } from 'rxjs';
 import { PlayWhenVisibleDirective } from '../../components/play-when-visible.directive';
 import { PREVIEW_BACKGROUNDS, PREVIEW_VIDEO_OPTIONS, PreviewVideos, RecordProgress } from '../../cube';
 import { AdminCreation } from '../../models';
@@ -21,6 +21,26 @@ export type AdminFilter = 'all' | 'missing' | 'done';
  * recorded, being uploaded, done or failed. Creations that were never queued have none.
  */
 export type RecordingStatus = 'queued' | 'recording' | 'uploading' | 'done' | 'failed';
+
+/**
+ * Milliseconds to wait for the program of a creation before giving up on that try. It is a small
+ * file: a request that takes longer is stuck, often behind the other connections the browser keeps
+ * open to the API, and without a limit it would keep the whole queue waiting forever.
+ */
+const PROGRAM_TIMEOUT_MS = 20_000;
+
+/**
+ * Milliseconds to wait for the upload of a preview before giving up on that try. The videos weigh
+ * a megabyte or two, and a local API passes them on to the server, so it gets far more time than
+ * the program.
+ */
+const UPLOAD_TIMEOUT_MS = 120_000;
+
+/**
+ * How many times a stuck or failed request of the queue is tried again before the creation is
+ * marked as failed. Uploading again is safe: it replaces the same videos.
+ */
+const RETRIES = 1;
 
 /**
  * The tabs that filter the list, and what each one says.
@@ -428,7 +448,10 @@ export class AdminPage implements OnInit {
 		this.setStatus(creation.id, 'recording');
 
 		try {
-			const detail = await firstValueFrom(this.creationsService.getCreation({ id: creation.id }));
+			const detail = await firstValueFrom(this.creationsService.getCreation({ id: creation.id }).pipe(
+				timeout(PROGRAM_TIMEOUT_MS),
+				retry(RETRIES),
+			));
 			const { program, environment } = this.creationsService.parseCreation(detail);
 
 			/**
@@ -465,7 +488,10 @@ export class AdminPage implements OnInit {
 		this.setStatus(creation.id, 'uploading');
 
 		try {
-			await firstValueFrom(this.admin.setPreview({ id: creation.id }, { videos }));
+			await firstValueFrom(this.admin.setPreview({ id: creation.id }, { videos }).pipe(
+				timeout(UPLOAD_TIMEOUT_MS),
+				retry(RETRIES),
+			));
 
 			this.creations.update((creations) => creations?.map((candidate) => creation.id === candidate.id ? { ...candidate, hasVideo: true } : candidate) ?? null);
 			this.versions.update((versions) => ({ ...versions, [creation.id]: Date.now() }));

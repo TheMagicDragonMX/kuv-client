@@ -100,10 +100,10 @@
 				<ul class="flex flex-col divide-y divide-slate-400/15 overflow-hidden rounded-2xl border border-slate-400/20 bg-slate-900/60">
 					@for (creation of visible(); track creation.id) {
 						<li class="flex flex-wrap items-center gap-x-4 gap-y-3 p-3 sm:p-4">
-							<!-- The video of the creation, for the current theme, on the color it was recorded over. It only loads, and only plays, while the row is on screen. Without one (or when it cannot be loaded), a cube. -->
+							<!-- The video of the creation, for the current theme, on the color it was recorded over. It only loads, and only plays, while the row is on screen and no recording is running: the browser opens few connections to the API at once, and videos loading in the rows left the queue's requests waiting behind them. Without one (or when it cannot be loaded), a cube. -->
 							<div class="grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl border border-slate-800" [style.background-color]="videoBackground()">
 								@if (videoUrls()[creation.id]; as url) {
-									<video [appPlayWhenVisible]="url" class="size-full object-cover" loop muted playsinline aria-hidden="true" (error)="videoFailed(creation.id)"></video>
+									<video [appPlayWhenVisible]="url" [active]="!running()" class="size-full object-cover" loop muted playsinline aria-hidden="true" (error)="videoFailed(creation.id)"></video>
 								} @else {
 									<svg viewBox="0 0 24 24" class="size-6 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5" /></svg>
 								}

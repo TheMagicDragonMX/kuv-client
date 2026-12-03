@@ -170,6 +170,42 @@ describe('AdminPage', () => {
 		server.verify();
 	});
 
+	it('gives up on a creation whose program does not arrive, after trying again, and goes on with the next', async () => {
+		const { fixture, server, element } = createPage([ creation(1, false), creation(2, false) ]);
+
+		([ ...element.querySelectorAll('button') ].find((button) => button.textContent?.includes('Generar las que faltan')) as HTMLElement).click();
+
+		server.expectOne(`${environment.apiUrl}/creations/1`);
+		await vi.advanceTimersByTimeAsync(20_000);
+		server.expectOne(`${environment.apiUrl}/creations/1`);
+		await vi.advanceTimersByTimeAsync(20_000);
+
+		await recordOne(server, 2);
+		fixture.detectChanges();
+
+		const [ stuck, done ] = [ ...element.querySelectorAll('li') ].map((row) => row.textContent ?? '');
+
+		expect(stuck).toContain('Falló');
+		expect(done).toContain('Listo');
+		expect(recorder.record).toHaveBeenCalledTimes(1);
+		server.verify();
+	});
+
+	it('pauses the videos of the rows while the queue runs', async () => {
+		const { fixture, server, element } = createPage([ creation(1, true), creation(2, false) ]);
+		const video = element.querySelector('li video') as HTMLVideoElement;
+		const pause = vi.spyOn(video, 'pause').mockImplementation(() => undefined);
+
+		([ ...element.querySelectorAll('button') ].find((button) => button.textContent?.includes('Generar las que faltan')) as HTMLElement).click();
+		fixture.detectChanges();
+		await fixture.whenStable();
+
+		expect(pause).toHaveBeenCalled();
+
+		await recordOne(server, 2);
+		server.verify();
+	});
+
 	it('keeps going when one fails, and marks it', async () => {
 		recorder.record.mockRejectedValueOnce(new Error('no WebGL'));
 
